@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Water OS</title>
+<meta name="claude:search" content="Water OS is a glass-style astrology and chart workshop. It has a boot screen, a setup guide that asks for name, birth date and place of birth, language and pantheon choices, a sun and moon natal wheel, a calendar, language lessons, a notebook and settings with fog, rain and lightning backgrounds.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--red:#e0484f;--green:#3fbf7f;--blue:#4a8cff;--yellow:#f2c94c;--gold:#d4af37;--silver:#c9ced6;--earth:#6b5a45;--ink:#eef1f6;--mute:#8a93a3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;background:#05070c;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.glass{background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 70px rgba(0,0,0,.45)}
+#boot{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .9s}
+#boot .line{font-size:22px;letter-spacing:.08em;opacity:0;animation:rise 1.2s ease forwards}
+#boot .line.b{animation-delay:1s;font-size:16px;color:var(--gold)}
+@keyframes rise{to{opacity:1}}
+#onboard{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{width:min(560px,94vw);max-height:92vh;overflow:auto;padding:28px}
+.card h2{margin:0 0 6px;font-weight:600;letter-spacing:.02em}
+.card p{color:var(--mute);margin:0 0 18px;line-height:1.5}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:12px}
+input,select{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);color:var(--ink);font:inherit}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.choice{padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer;text-align:left;color:inherit;font:inherit}
+.choice.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(212,175,55,.3)}
+.choice.learn{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.choice small{display:block;color:var(--mute);margin-top:4px}
+.word{font-size:26px;margin-bottom:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.btn{padding:11px 20px;border-radius:14px;border:1px solid rgba(212,175,55,.6);background:rgba(212,175,55,.14);color:var(--ink);font:inherit;cursor:pointer}
+.btn:hover{background:rgba(212,175,55,.26)}
+.btn.ghost{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.05)}
+.dots{color:var(--mute);font-size:12px;letter-spacing:.2em}
+#desktop{position:fixed;inset:0;z-index:5}
+#menubar{position:fixed;top:10px;left:10px;right:10px;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px;border-radius:14px}
+#menubar b{letter-spacing:.06em}
+#widgets{position:fixed;inset:0;pointer-events:none!important}
+#widgets .tile{pointer-events:auto!important;position:absolute}
+.tile{box-sizing:border-box}
+.hl,.hr{position:absolute;width:14px;height:14px;z-index:2;background:none;cursor:pointer}
+.hl svg,.hr svg{width:100%;height:100%;display:block}
+.hl circle,.hr circle{fill:#eef1f6;opacity:.45;transition:opacity .15s}
+.tile:hover .hl circle,.tile:hover .hr circle{opacity:.95}
+.hl{left:0;top:0}
+.hr{right:0;bottom:0;cursor:nwse-resize}
+#grid{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s;background-image:repeating-conic-gradient(rgba(255,255,255,.07) 0 25%,transparent 0 50%);background-size:80px 80px}
+body.arranging #grid{opacity:1}
+.dtile{display:flex;align-items:center;justify-content:center;border-radius:20px;overflow:hidden;cursor:pointer}
+.dtile.dt0{width:64px;height:64px}
+.dtile.dt1{width:160px;height:160px}
+.dtile.dt2{width:360px;height:360px}
+.dtbody{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%}
+.dtbody svg{width:50%;height:50%}
+.dtile.dt0 .dtbody svg{width:70%;height:70%}
+.dtile.dt2 .dtbody svg{width:46%;height:46%}
+.dtl{font-size:13px;color:var(--ink)}
+.dtile.dt0 .dtl{display:none}
+.widget{padding:18px;cursor:pointer;transition:width .25s ease,height .25s ease;display:flex;flex-direction:column;justify-content:center;overflow:hidden;box-sizing:border-box}
+.widget.sq{width:150px;height:150px;padding:14px}
+.widget.md{width:230px}
+.widget.lg{width:310px;height:310px}
+.widget.sq .big{font-size:22px}
+.widget.lg .big{font-size:60px}
+.widget.lg .sub{font-size:15px}
+#wsun{font-size:24px}
+.widget.sq #wsun{font-size:16px}
+.widget.lg #wsun{font-size:40px}
+.widget .big{font-size:34px;font-weight:300;letter-spacing:.02em}
+.widget .sub{color:var(--mute);font-size:13px;margin-top:4px}
+#dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:10px 14px;border-radius:26px}
+.dockbtn{width:58px;height:58px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--ink);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.dockbtn:hover{transform:translateY(-4px)}
+.dockbtn[data-c="chart"]{box-shadow:inset 0 -2px 0 #b57edc}
+.dockbtn[data-c="calendar"]{box-shadow:inset 0 -2px 0 #6a5acd}
+.dockbtn[data-c="lessons"]{box-shadow:inset 0 -2px 0 #4a8cff}
+.dockbtn[data-c="notebook"]{box-shadow:inset 0 -2px 0 #3fbf7f}
+.dockbtn[data-c="capsule"]{box-shadow:inset 0 -2px 0 #f08a3c}
+.dockbtn[data-c="settings"]{box-shadow:inset 0 -2px 0 #f2c94c}
+.dockbtn[data-c="tools"]{box-shadow:inset 0 -2px 0 #e0484f}
+.win{position:fixed;top:120px;left:140px;width:min(600px,92vw);max-height:72vh;overflow:auto;z-index:20;padding:0}
+.win header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:grab;border-bottom:1px solid rgba(255,255,255,.1);user-select:none}
+.win .x{background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;padding:12px;margin:-12px -12px -12px 0;line-height:1}
+.win .body{padding:18px}
+.wheel{width:100%;max-width:380px;display:block;margin:0 auto}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fact{padding:12px;border-radius:14px;background:rgba(255,255,255,.05)}
+.fact span{display:block;color:var(--mute);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.grid div{padding:8px 0;border-radius:10px}
+.grid .dh{color:var(--mute);font-size:12px}
+.grid .today{background:var(--gold);color:#111;font-weight:600}
+textarea{width:100%;min-height:260px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.3);color:var(--ink);font:inherit;resize:vertical}
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:100;padding:12px 18px;animation:flash 3.2s ease forwards;white-space:nowrap}
+@keyframes flash{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.note{color:var(--mute);font-size:12px;line-height:1.5;margin-top:12px}
+.mono{font-family:ui-monospace,Menlo,monospace;color:var(--green);margin:0 0 6px!important}
+.term{position:relative}
+.term input{font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em}
+.cur{position:absolute;left:16px;top:calc(50% + 3px);transform:translateY(-50%);pointer-events:none;font-family:ui-monospace,Menlo,monospace;color:var(--green);font-size:16px}
+.blk{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#globe{position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none;cursor:grab}
+#desktop{pointer-events:none}
+#desktop *{pointer-events:auto}
+#globectl{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;width:min(680px,94vw);display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:12px 16px;border-radius:18px;font-size:13px}
+#globectl input[type=range]{flex:1;width:auto;margin:0;padding:0}
+#gstat{color:var(--mute);font-size:12px;flex:1 1 100%}
+.grid .hit{box-shadow:inset 0 0 0 1px var(--gold)}
+.grid .hit i{display:block;width:4px;height:4px;border-radius:50%;background:var(--gold);margin:2px auto 0}
+.grid div[data-d]{cursor:pointer}
+.dockbtn{position:relative}
+.dockbtn::after{content:"";position:absolute;inset:-10px}
+.eq{position:absolute;left:0;right:0;bottom:0;height:40%;width:100%;pointer-events:none;opacity:.7;border-radius:inherit}
+#field{position:fixed;inset:0;z-index:4;pointer-events:none;background:rgba(255,255,255,.03);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.recyc{background:none;border:0;color:var(--ink);font-size:14px;cursor:pointer;padding:2px 8px;border-radius:8px;margin-left:8px;opacity:.8}
+.recyc:hover{background:rgba(255,255,255,.12);opacity:1}
+.tile{transition:transform .12s ease,box-shadow .12s ease}
+.tile.pushed,.tile.locked{transform:translateY(2px);box-shadow:inset 0 3px 12px rgba(0,0,0,.45),inset 0 0 0 1px rgba(212,175,55,.5)}
+.tile::after{content:'';position:absolute;top:8px;right:8px;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .25s,box-shadow .25s}
+.tile.locked::after{background:var(--gold);box-shadow:0 0 6px 2px rgba(212,175,55,.75),0 0 14px 4px rgba(212,175,55,.35)}
+.tile.playing::after{background:#3fbf7f;box-shadow:0 0 6px 2px rgba(63,191,127,.7),0 0 14px 4px rgba(63,191,127,.3)}
+#tip{position:fixed;transform:translate(-50%,-100%);padding:6px 10px;border-radius:10px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:300;white-space:nowrap;background:rgba(10,14,22,.75);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tip.on{opacity:1}
+#menu{position:fixed;min-width:220px;padding:10px;z-index:250;border-radius:16px;font-size:13px}
+.tree .node{color:var(--mute);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:8px 4px 4px}
+.leaf{padding:7px 10px;border-radius:10px;cursor:pointer}
+.leaf:hover{background:rgba(255,255,255,.12)}
+.lf{color:var(--gold);margin-right:6px}
+input,textarea,[contenteditable]{user-select:text;-webkit-user-select:text}
+#dos{position:fixed;inset:0;z-index:60;background:#000;color:#d4af37;font-family:ui-monospace,Menlo,monospace;font-size:14px;padding:28px;display:flex;flex-direction:column}
+#dos pre{margin:0;flex:1;white-space:pre-wrap;overflow:auto;line-height:1.5}
+.dosline{display:flex;gap:8px;align-items:center;border-top:1px solid rgba(212,175,55,.3);padding-top:10px}
+.dosline span{color:#3fbf7f}
+#dosin{background:transparent;border:0;color:#d4af37;font:inherit;outline:none;flex:1;margin:0;padding:0;width:auto}
+#pet{position:absolute;text-align:center}
+#pet .petbody{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%}
+#pet .sub{color:var(--mute);font-size:11px}
+#petbubble{position:fixed;z-index:240;width:240px;padding:14px;border-radius:16px;font-size:13px;line-height:1.5}
+#petbubble .bline{margin-bottom:10px}
+.dosbar{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.dosbar i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dosbar i:nth-child(1){background:#e0484f}
+.dosbar i:nth-child(2){background:#f2c94c}
+.dosbar i:nth-child(3){background:#3fbf7f}
+.dosbar span{margin-left:10px}
+.dosfield{position:relative;flex:1}
+#dosghost{position:absolute;left:0;top:0;right:0;white-space:pre;pointer-events:none;color:transparent;font:inherit;z-index:0}
+#dosghost b{color:rgba(212,175,55,.35);font-weight:normal}
+#dosin{position:relative;z-index:1;width:100%}
+@media print{#sky,#dock,#menubar,#widgets,#onboard,#boot,.x,.btn{display:none!important}body{background:#fff;color:#000}.win{position:static;max-height:none;backdrop-filter:none;box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+<canvas id="globe" style="display:none"></canvas>
+<div id="grid"></div>
+<div id="field"></div>
+<div id="dos" hidden><div class="dosbar"><i></i><i></i><i></i><span>water · dos</span></div><pre id="dosout"></pre><div class="dosline"><span>C:WATER&gt;</span><div class="dosfield"><div id="dosghost"></div><input id="dosin" autocomplete="off" spellcheck="false"></div></div></div>
+
+<div id="boot">
+  <div class="line">Kia ora</div>
+  <div class="line b">こんにちは</div>
+</div>
+
+<div id="onboard" hidden>
+  <div id="card" class="glass card"></div>
+</div>
+
+<div id="desktop" hidden>
+  <div id="menubar" class="glass">
+    <b>Water OS</b>
+    <span id="mbdate"></span>
+    <span id="mbclock"></span>
+    <button class="recyc" id="recycle" title="Pack every tile down to small">&#9851;</button>
+  </div>
+  <div id="widgets">
+    <div class="glass widget">
+      <div class="big" id="wclock"></div>
+      <div class="sub" id="wdate"></div>
+    </div>
+    <div class="glass widget">
+      <div class="sub">Sun today</div>
+      <div class="big" id="wsun"></div>
+    </div>
+  </div>
+  <div id="globectl" class="glass" hidden><span id="gstat"></span><span class="note" id="gplace"></span><input id="gtime" type="range" min="-365" max="365" step="1" value="0"><span class="note" id="gdate"></span><button class="btn" id="gnow">Now</button></div>
+  <div id="dock" class="glass"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const norm = x => ((x % 360) + 360) % 360;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+const GLYPHS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+const PANTHEONS = {
+  greek:     {name:'Greek',     sun:'Helios', moon:'Selene'},
+  egyptian:  {name:'Egyptian',  sun:'Ra',     moon:'Iah'},
+  norse:     {name:'Norse',     sun:'Sól',    moon:'Máni'},
+  navagraha: {name:'Navagraha', sun:'Surya',  moon:'Chandra'}
+};
+const LANGS = {
+  'te-reo':      {name:'Te Reo Māori', word:'rā',    gloss:'sun, also day'},
+  devanagari:    {name:'Devanagari',   word:'सूर्य', gloss:'Sūrya, the sun'},
+  kanji:         {name:'Kanji',        word:'太陽',  gloss:'taiyō, the sun'},
+  runes:         {name:'Elder Futhark',word:'ᛋ',     gloss:'Sowilo, the sun rune'},
+  hieroglyphs:   {name:'Hieroglyphs',  word:'Rꜥ',    gloss:'Ra, the sun god'}
+};
+
+let S = load() || {profile:null, primary:'te-reo', learn:[], favs:['greek'], pantheon:'greek', bg:'fog', reduced:false, notes:''};
+function load(){ try { return JSON.parse(localStorage.getItem('antikythera') || 'null'); } catch(e) { return null; } }
+function save(){ try { localStorage.setItem('antikythera', JSON.stringify(S)); } catch(e) {} }
+
+function flash(msg){
+  const t = document.createElement('div');
+  t.className = 'glass toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3300);
+}
+
+/* ---------- sky maths (Meeus, low precision: Sun and Moon only) ---------- */
+function bodiesAt(jd){
+  const T = (jd - 2451545) / 36525, d = jd - 2451545;
+  const M = norm(357.52911 + 35999.05029 * T) * Math.PI / 180;
+  const L0 = 280.46646 + 36000.76983 * T;
+  const C = (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M);
+  const sun = norm(L0 + C);
+  const moon = norm(218.316 + 13.176396 * d + 6.289 * Math.sin(norm(134.963 + 13.064993 * d) * Math.PI / 180));
+  return {sun, moon};
+}
+function birthJD(p){
+  const [y, m, d] = p.dob.split('-').map(Number);
+  const [hh, mm] = (p.time || '12:00').split(':').map(Number);
+  const utc = Date.UTC(y, m - 1, d, hh, mm) - p.offset * 3600000;
+  return utc / 86400000 + 2440587.5;
+}
+function signOf(l){ return {name: SIGNS[Math.floor(l / 30)], glyph: GLYPHS[Math.floor(l / 30)], deg: (l % 30).toFixed(1)}; }
+
+/* ---------- places and time zones ---------- */
+const CITIES = {
+  'Auckland, New Zealand': {lat:-36.85, lon:174.76, tz:'Pacific/Auckland'},
+  'Wellington, New Zealand': {lat:-41.29, lon:174.78, tz:'Pacific/Auckland'},
+  'Christchurch, New Zealand': {lat:-43.53, lon:172.64, tz:'Pacific/Auckland'},
+  'Suva, Fiji': {lat:-18.14, lon:178.44, tz:'Pacific/Fiji'},
+  'Sydney, Australia': {lat:-33.87, lon:151.21, tz:'Australia/Sydney'},
+  'Melbourne, Australia': {lat:-37.81, lon:144.96, tz:'Australia/Melbourne'},
+  'Brisbane, Australia': {lat:-27.47, lon:153.03, tz:'Australia/Brisbane'},
+  'Perth, Australia': {lat:-31.95, lon:115.86, tz:'Australia/Perth'},
+  'Tokyo, Japan': {lat:35.68, lon:139.69, tz:'Asia/Tokyo'},
+  'Kyoto, Japan': {lat:35.01, lon:135.77, tz:'Asia/Tokyo'},
+  'Seoul, South Korea': {lat:37.57, lon:126.98, tz:'Asia/Seoul'},
+  'Beijing, China': {lat:39.90, lon:116.41, tz:'Asia/Shanghai'},
+  'Singapore': {lat:1.35, lon:103.82, tz:'Asia/Singapore'},
+  'Bangkok, Thailand': {lat:13.76, lon:100.50, tz:'Asia/Bangkok'},
+  'Kathmandu, Nepal': {lat:27.72, lon:85.32, tz:'Asia/Kathmandu'},
+  'Delhi, India': {lat:28.61, lon:77.21, tz:'Asia/Kolkata'},
+  'Mumbai, India': {lat:19.08, lon:72.88, tz:'Asia/Kolkata'},
+  'Varanasi, India': {lat:25.32, lon:83.01, tz:'Asia/Kolkata'},
+  'Cairo, Egypt': {lat:30.04, lon:31.24, tz:'Africa/Cairo'},
+  'Luxor, Egypt': {lat:25.70, lon:32.64, tz:'Africa/Cairo'},
+  'Jerusalem, Israel': {lat:31.77, lon:35.22, tz:'Asia/Jerusalem'},
+  'Istanbul, Turkey': {lat:41.01, lon:28.98, tz:'Europe/Istanbul'},
+  'Athens, Greece': {lat:37.98, lon:23.73, tz:'Europe/Athens'},
+  'Rome, Italy': {lat:41.90, lon:12.50, tz:'Europe/Rome'},
+  'Berlin, Germany': {lat:52.52, lon:13.40, tz:'Europe/Berlin'},
+  'Paris, France': {lat:48.86, lon:2.35, tz:'Europe/Paris'},
+  'London, United Kingdom': {lat:51.51, lon:-0.13, tz:'Europe/London'},
+  'Dublin, Ireland': {lat:53.35, lon:-6.26, tz:'Europe/Dublin'},
+  'Oslo, Norway': {lat:59.91, lon:10.75, tz:'Europe/Oslo'},
+  'Reykjavik, Iceland': {lat:64.15, lon:-21.94, tz:'Atlantic/Reykjavik'},
+  'Moscow, Russia': {lat:55.76, lon:37.62, tz:'Europe/Moscow'},
+  'Lagos, Nigeria': {lat:6.52, lon:3.38, tz:'Africa/Lagos'},
+  'Nairobi, Kenya': {lat:-1.29, lon:36.82, tz:'Africa/Nairobi'},
+  'Johannesburg, South Africa': {lat:-26.20, lon:28.05, tz:'Africa/Johannesburg'},
+  'New York, USA': {lat:40.71, lon:-74.01, tz:'America/New_York'},
+  'Chicago, USA': {lat:41.88, lon:-87.63, tz:'America/Chicago'},
+  'Los Angeles, USA': {lat:34.05, lon:-118.24, tz:'America/Los_Angeles'},
+  'Honolulu, USA': {lat:21.31, lon:-157.86, tz:'Pacific/Honolulu'},
+  'Mexico City, Mexico': {lat:19.43, lon:-99.13, tz:'America/Mexico_City'},
+  'Lima, Peru': {lat:-12.05, lon:-77.04, tz:'America/Lima'},
+  'Santiago, Chile': {lat:-33.45, lon:-70.67, tz:'America/Santiago'},
+  'Buenos Aires, Argentina': {lat:-34.60, lon:-58.38, tz:'America/Argentina/Buenos_Aires'},
+  'Rio de Janeiro, Brazil': {lat:-22.91, lon:-43.17, tz:'America/Sao_Paulo'}
+};
+function findCity(q){
+  if (!q) return null;
+  const k = q.trim().toLowerCase();
+  for (const [name, c] of Object.entries(CITIES)) {
+    if (name.toLowerCase() === k || name.split(',')[0].toLowerCase() === k) return c;
+  }
+  return null;
+}
+function tzOffsetMs(tz, ms){
+  const f = new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'});
+  const p = {};
+  for (const x of f.formatToParts(new Date(ms))) p[x.type] = x.value;
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return asUTC - Math.floor(ms / 1000) * 1000;
+}
+function zoneOffsetHours(tz, dob, time){
+  const [y, m, d] = dob.split('-').map(Number);
+  const [hh, mm] = (time || '12:00').split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  let off = tzOffsetMs(tz, guess);
+  off = tzOffsetMs(tz, guess - off);
+  return Math.round(off / 60000) / 60;
+}
+
+/* ---------- the glass sky ---------- */
+const cv = $('#sky'), ctx = cv.getContext('2d');
+let W = 0, H = 0, drops = [], flashT = 0, t = 0;
+function resize(){
+  W = cv.width = innerWidth; H = cv.height = innerHeight;
+  drops = Array.from({length: 170}, () => ({x: Math.random() * W, y: Math.random() * H, l: 10 + Math.random() * 16, s: 6 + Math.random() * 8}));
+  paint();
+}
+function paint(){
+  if (S.bg === 'globe') return;
+  ctx.fillStyle = '#05070c';
+  ctx.fillRect(0, 0, W, H);
+  if (S.bg === 'fog') {
+    for (let i = 0; i < 6; i++) {
+      const x = W * (0.5 + 0.4 * Math.sin(t * 0.0002 * (i + 1) + i));
+      const y = H * (0.5 + 0.35 * Math.cos(t * 0.00017 * (i + 2) + i * 1.7));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.45);
+      g.addColorStop(0, 'rgba(150,170,190,0.10)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+  if (S.bg === 'rain') {
+    ctx.strokeStyle = 'rgba(180,200,230,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const d of drops) {
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - d.l * 0.2, d.y + d.l);
+      if (!S.reduced) { d.y += d.s; if (d.y > H) { d.y = -d.l; d.x = Math.random() * W; } }
+    }
+    ctx.stroke();
+  }
+  if (S.bg === 'lightning') {
+    if (!S.reduced && Math.random() < 0.004) flashT = 1;
+    if (flashT > 0) {
+      ctx.fillStyle = 'rgba(220,230,255,' + (flashT * 0.25) + ')';
+      ctx.fillRect(0, 0, W, H);
+      flashT *= 0.9;
+      if (flashT < 0.02) flashT = 0;
+    }
+  }
+}
+function loop(){ t += 16; if (!S.reduced) paint(); requestAnimationFrame(loop); }
+
+/* ---------- boot and onboarding ---------- */
+function boot(){
+  setTimeout(() => {
+    $('#boot').style.opacity = 0;
+    setTimeout(() => { $('#boot').hidden = true; dosBoot(afterDos); }, 900);
+  }, 2600);
+}
+
+const draft = {name:'', dob:'', time:'12:00', place:'', tz:'', lat:null, lon:null, offset:0, primary:'te-reo', learn:[], favs:['greek']};
+let step = 1;
+
+function showOnboard(){ $('#onboard').hidden = false; renderStep(); }
+
+function renderStep(){
+  const c = $('#card');
+  if (step === 1) {
+    c.innerHTML = `
+      <div class="dots">1 · 4</div>
+      <h2>Welcome to Water OS</h2>
+      <p class="mono">$ water-os --setup</p>
+      <p>Setup needs three facts to calculate your sky. They stay on this device.</p>
+      <label>Name<div class="term"><input id="nm" value="${esc(draft.name)}" autocomplete="off"><span class="cur" id="cur" aria-hidden="true">[<span class="blk">▌</span>]</span></div></label>
+      <label>Date of birth<input id="dob" type="date" value="${esc(draft.dob)}"></label>
+      <label>Time of birth<input id="tm" type="time" value="${esc(draft.time)}"></label>
+      <label>Place of birth<div class="term"><input id="pl" list="cities" value="${esc(draft.place)}" autocomplete="off"></div></label><datalist id="cities">${Object.keys(CITIES).map(c => '<option value="' + esc(c) + '">').join('')}</datalist><div class="note">Pick the city you were born in. Water OS finds its time zone for that exact day, so you never need to know your UTC offset.</div>
+      <div class="row"><span></span><button class="btn" id="next">Next</button></div>`;
+    const nmEl = $('#nm'), cur = $('#cur');
+    cur.hidden = !!draft.name;
+    nmEl.oninput = () => { cur.hidden = !!nmEl.value; };
+    nmEl.focus();
+    $('#next').onclick = () => {
+      draft.name = $('#nm').value.trim();
+      draft.dob = $('#dob').value;
+      draft.time = $('#tm').value || '12:00';
+      if (!draft.name || !draft.dob) { flash('A name and a birth date first.'); return; }
+      draft.place = $('#pl').value.trim();
+      const city = findCity(draft.place);
+      draft.tz = city ? city.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
+      draft.lat = city ? city.lat : null;
+      draft.lon = city ? city.lon : null;
+      draft.offset = zoneOffsetHours(draft.tz, draft.dob, draft.time);
+      if (draft.place && !city) flash("Place not in the list yet, so this device's clock zone is used.");
+      step = 2; renderStep();
+    };
+  }
+  if (step === 2) {
+    const cards = Object.entries(LANGS).map(([k, v]) => {
+      const cls = k === draft.primary ? 'on' : (draft.learn.includes(k) ? 'learn' : '');
+      return `<button class="choice ${cls}" data-k="${k}"><div class="word">${v.word}</div>${v.name}<small>${v.gloss}</small></button>`;
+    }).join('');
+    c.innerHTML = `
+      <div class="dots">2 · 4</div>
+      <h2>Choose your starter</h2>
+      <p>Tap once for your first language (gold). Tap again to add a learning language (blue), up to three. Tap a third time to let it go.</p>
+      <div class="choices">${cards}</div>
+      <div class="row"><button class="btn ghost" id="back">Back</button><button class="btn" id="next">Next</button></div>`;
+    c.querySelectorAll('.choice').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (draft.primary === k) { draft.primary = null; }
+      else if (draft.learn.includes(k)) { draft.learn = draft.learn.filter(x => x !== k); }
+      else if (!draft.primary) { draft.primary = k; }
+      else if (draft.learn.length < 3) { draft.learn.push(k); }
+      else { flash('Three learning languages is a good party size.'); }
+      renderStep();
+    });
+    $('#back').onclick = () => { step = 1; renderStep(); };
+    $('#next').onclick = () => {
+      if (!draft.primary) { flash('Pick a first language to start with.'); return; }
+      step = 3; renderStep();
+    };
+  }
+  if (step === 3) {
+    const cards = Object.entries(PANTHEONS).map(([k, v]) => {
+      const on = draft.favs.includes(k);
+      return `<button class="choice ${on ? 'on' : ''}" data-k="${k}">${v.name}<small>${v.sun} · ${v.moon}</small></button>`;
+    }).join('');
+    c.innerHTML = `
+      <div class="dots">3 · 4</div>
+      <h2>Your favourite pantheons</h2>
+      <p>Choose up to three. The first one you pick becomes the house style for the sky.</p>
+      <div class="choices">${cards}</div>
+      <div class="row"><button class="btn ghost" id="back">Back</button><button class="btn" id="next">Next</button></div>`;
+    c.querySelectorAll('.choice').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (draft.favs.includes(k)) draft.favs = draft.favs.filter(x => x !== k);
+      else if (draft.favs.length < 3) draft.favs.push(k);
+      else flash('Three favourites is plenty for now.');
+      renderStep();
+    });
+    $('#back').onclick = () => { step = 2; renderStep(); };
+    $('#next').onclick = () => {
+      if (!draft.favs.length) { flash('Choose at least one pantheon.'); return; }
+      step = 4; renderStep();
+    };
+  }
+  if (step === 4) {
+    const b = bodiesAt(birthJD(draft));
+    const s = signOf(b.sun), m = signOf(b.moon);
+    const P = PANTHEONS[draft.favs[0]];
+    c.innerHTML = `
+      <div class="dots">4 · 4</div>
+      <h2>Your first catch</h2>
+      <p>${esc(draft.name)}, here is the sky as it stood for you. ${P.sun} and ${P.moon} are the lights you carry.</p>
+      ${wheel(b.sun, b.moon, P, bodiesNow(birthJD(draft)))}
+      <div class="facts">
+        <div class="fact"><span>${P.sun} · Sun</span>${s.glyph} ${s.name} ${s.deg}°</div>
+        <div class="fact"><span>${P.moon} · Moon</span>${m.glyph} ${m.name} ${m.deg}°</div>
+      </div>
+      <p class="note">Sun and Moon only in this first build. Planets come next, with the full ephemeris.</p>
+      <div class="row"><button class="btn ghost" id="back">Back</button><button class="btn" id="enter">Enter the workshop</button></div>`;
+    $('#back').onclick = () => { step = 3; renderStep(); };
+    $('#enter').onclick = () => {
+      S.profile = {name: draft.name, dob: draft.dob, time: draft.time, place: draft.place, tz: draft.tz, lat: draft.lat, lon: draft.lon, offset: draft.offset};
+      S.primary = draft.primary;
+      S.learn = draft.learn.slice();
+      S.favs = draft.favs.slice();
+      S.pantheon = draft.favs[0];
+      S.bg = 'globe';
+      S.notes = '';
+      save();
+      $('#onboard').hidden = true;
+      showDesktop();
+      flash('Welcome, ' + S.profile.name + '. The sky is open.');
+      applyBg();
+    };
+  }
+}
+
+/* ---------- desktop ---------- */
+function showDesktop(){
+  $('#desktop').hidden = false;
+  initTiles();
+  startEq();
+  applyField();
+  $('#recycle').onclick = packDown;
+  initTips();
+  initPet();
+  applyTheme();
+  buildDock();
+  tickClock();
+  setInterval(tickClock, 1000);
+  paint();
+}
+function tickClock(){
+  const n = new Date();
+  $('#mbclock').textContent = n.toLocaleTimeString('en', {hour: '2-digit', minute: '2-digit'});
+  $('#mbdate').textContent = n.toLocaleDateString('en', {weekday: 'short', day: 'numeric', month: 'short'});
+  $('#wclock').textContent = n.toLocaleTimeString('en', {hour: '2-digit', minute: '2-digit'});
+  $('#wdate').textContent = n.toLocaleDateString('en', {weekday: 'long', day: 'numeric', month: 'long'});
+  const jd = n.getTime() / 86400000 + 2440587.5;
+  const s = signOf(bodiesAt(jd).sun);
+  $('#wsun').textContent = s.glyph + ' ' + s.name;
+}
+
+const CHAKRAS = {
+  chart:    {name: 'Sahasrara',   petals: 16, color: '#b57edc'},
+  calendar: {name: 'Ajna',        petals: 2,  color: '#6a5acd'},
+  lessons:  {name: 'Vishuddha',   petals: 16, color: '#4a8cff'},
+  notebook: {name: 'Anahata',     petals: 12, color: '#3fbf7f'},
+  capsule:  {name: 'Svadhisthana', petals: 6,  color: '#f08a3c'},
+  tools: {name: 'Muladhara', petals: 4, color: '#e0484f'},
+  settings: {name: 'Manipura',    petals: 10, color: '#f2c94c'}
+};
+/* Muladhara (red, 4 petals) is kept spare for the next app. */
+function chakraIcon(id){
+  const c = CHAKRAS[id] && Object.assign({}, CHAKRAS[id], {color: colourFor(id)});
+  if (!c) return '';
+  let s = '<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">';
+  for (let i = 0; i < c.petals; i++) {
+    const a = i * 360 / c.petals;
+    s += '<ellipse cx="24" cy="15" rx="3.4" ry="9" fill="' + c.color + '" fill-opacity=".35" stroke="' + c.color + '" stroke-width=".8" transform="rotate(' + a + ' 24 24)"/>';
+  }
+  s += '<circle cx="24" cy="24" r="4.5" fill="' + c.color + '"/></svg>';
+  return s;
+}
+const APPS = {
+  chart:    {t: 'Natal Chart', sym: '☉', fn: chartApp},
+  calendar: {t: 'Calendar',    sym: '☽', fn: calApp2},
+  lessons:  {t: 'Lessons',     sym: '文', fn: lessonsApp},
+  notebook: {t: 'Notebook',    sym: '✎', fn: notebookApp},
+  capsule: {t: 'Time Capsule', sym: '⏳', fn: capsuleApp},
+  tools: {t: 'Templates & Calculators', sym: '⚒', fn: toolsApp},
+  settings: {t: 'Settings',    sym: '⚙', fn: settingsApp}
+};
+function buildDock(){
+  const d = $('#dock');
+  d.innerHTML = '';
+  for (const [id, a] of Object.entries(APPS)) {
+    const b = document.createElement('button');
+    b.className = 'dockbtn';
+    b.dataset.c = id;
+    b.dataset.tip = a.t;
+    b.innerHTML = chakraIcon(id);
+    b.style.boxShadow = 'inset 0 -2px 0 ' + colourFor(id);
+    b.onpointerdown = e => dockDrag(e, id);
+    b.onclick = () => { if (b._held) { b._held = false; return; } openWin(id, a.t, a.fn); };
+    d.appendChild(b);
+  }
+}
+
+let zTop = 30;
+function openWin(id, title, render){
+  let w = document.getElementById('w-' + id);
+  if (!w) {
+    w = document.createElement('section');
+    w.className = 'glass win';
+    w.id = 'w-' + id;
+    w.innerHTML = `<header><span>${esc(title)}</span><button class="x" aria-label="Close">×</button></header><div class="body"></div>`;
+    document.body.appendChild(w);
+    w.querySelector('.x').onclick = () => w.remove();
+    makeDraggable(w);
+  }
+  w.querySelector('.body').innerHTML = '';
+  render(w.querySelector('.body'));
+  w.style.zIndex = ++zTop;
+  w.onmousedown = () => { w.style.zIndex = ++zTop; };
+}
+function makeDraggable(w){
+  const h = w.querySelector('header');
+  let ox, oy;
+  h.addEventListener('pointerdown', e => {
+    if (e.target.closest('.x')) return;
+    ox = e.clientX - w.offsetLeft; oy = e.clientY - w.offsetTop;
+    h.setPointerCapture(e.pointerId);
+    h.style.cursor = 'grabbing';
+  });
+  h.addEventListener('pointermove', e => {
+    if (ox === undefined || !h.hasPointerCapture(e.pointerId)) return;
+    w.style.left = Math.max(0, e.clientX - ox) + 'px';
+    w.style.top = Math.max(50, e.clientY - oy) + 'px';
+  });
+  h.addEventListener('pointerup', () => { ox = undefined; h.style.cursor = 'grab'; });
+}
+
+/* ---------- planets and aspects ---------- */
+const RAD = Math.PI / 180;
+const PL = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+const ELEM = {
+  Mercury: [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
+  Venus: [0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+  Earth: [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0.0, 0.0],
+  Mars: [1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343],
+  Jupiter: [5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+  Saturn: [9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794]
+};
+function helio(name, T){
+  const q = ELEM[name];
+  const a = q[0] + q[1] * T, e = q[2] + q[3] * T, I = (q[4] + q[5] * T) * RAD;
+  const L = q[6] + q[7] * T, w = q[8] + q[9] * T, node = q[10] + q[11] * T;
+  const Mdeg = (((L - w) % 360) + 540) % 360 - 180;
+  const M = Mdeg * RAD;
+  let E = M + e * Math.sin(M);
+  for (let k = 0; k < 8; k++) E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const om = (w - node) * RAD, O = node * RAD;
+  const cw = Math.cos(om), sw = Math.sin(om), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
+  return [xp * (cw * cO - sw * sO * cI) + yp * (-sw * cO - cw * sO * cI), xp * (cw * sO + sw * cO * cI) + yp * (-sw * sO + cw * cO * cI), xp * sw * sI + yp * cw * sI];
+}
+function planetLon(name, jd){ const T = (jd - 2451545) / 36525; const p = helio(name, T), e = helio('Earth', T); return norm(Math.atan2(p[1] - e[1], p[0] - e[0]) / RAD); }
+function bodiesNow(jd){ const b = bodiesAt(jd); const o = {Sun: b.sun, Moon: b.moon}; for (const p of PL) o[p] = planetLon(p, jd); return o; }
+let NATAL = null, NATAL_KEY = '';
+function natalNow(){ if (!S.profile) return null; const key = S.profile.dob + S.profile.time + S.profile.offset; if (key !== NATAL_KEY) { NATAL = bodiesNow(birthJD(S.profile)); NATAL_KEY = key; } return NATAL; }
+const ASP = [['conjunction', 0, 6], ['sextile', 60, 4], ['square', 90, 5], ['trine', 120, 5], ['opposition', 180, 6]];
+function aspectsAt(jd){
+  const nat = natalNow(); if (!nat) return [];
+  const tr = bodiesNow(jd); const out = [];
+  for (const t in tr) for (const n in nat) {
+    let s = norm(tr[t] - nat[n]); if (s > 180) s = 360 - s;
+    for (const [name, ang, orb] of ASP) { const d = Math.abs(s - ang); if (d <= orb) out.push({t: t, n: n, name: name, off: d}); }
+  }
+  return out.sort((x, y) => x.off - y.off);
+}
+function topAspect(jd){ const a = aspectsAt(jd); if (!a.length) return ''; const x = a[0]; return x.t + ' ' + x.name + ' natal ' + x.n + ' · '; }
+function calApp2(b){
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  const hits = {};
+  for (let d = 1; d <= days; d++) { const a = aspectsAt(Date.UTC(y, m, d, 12) / 86400000 + 2440587.5); if (a.length && a[0].off < 1) hits[d] = a[0]; }
+  let h = '<h3 style="margin:0 0 12px;font-weight:500">' + n.toLocaleString('en', {month: 'long', year: 'numeric'}) + '</h3><div class="grid">';
+  ['S','M','T','W','T','F','S'].forEach(d => h += '<div class="dh">' + d + '</div>');
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let d = 1; d <= days; d++) h += '<div data-d="' + d + '" class="' + (d === n.getDate() ? 'today ' : '') + (hits[d] ? 'hit' : '') + '">' + d + (hits[d] ? '<i></i>' : '') + '</div>';
+  h += '</div><div id="calsel" style="margin-top:14px"></div><p class="note">Gold dots mark days with an exact aspect, within one degree, to your natal chart.</p>';
+  b.innerHTML = h;
+  b.querySelectorAll('[data-d]').forEach(el => el.onclick = () => showDay(b, y, m, +el.dataset.d));
+  showDay(b, y, m, n.getDate());
+}
+function showDay(b, y, m, d){
+  const a = aspectsAt(Date.UTC(y, m, d, 12) / 86400000 + 2440587.5).slice(0, 6);
+  const box = b.querySelector('#calsel');
+  box.innerHTML = '<b>' + new Date(y, m, d).toDateString() + '</b>' + (a.length ? a.map(x => '<div class="fact" style="margin-top:8px"><span>' + x.name + '</span>Transit ' + x.t + ' · natal ' + x.n + ' (' + x.off.toFixed(1) + '° off)</div>').join('') : '<p class="note">No aspects within orb.</p>');
+}
+
+function toolsApp(b){
+  const now = new Date();
+  const iso = now.toISOString().slice(0, 16);
+  const pick = Object.entries(PANTHEONS).map(([k, v]) => '<button class="choice' + (S.pantheon === k ? ' on' : '') + '" data-p="' + k + '">' + v.name + '<small>' + v.sun + ' · ' + v.moon + '</small></button>').join('');
+  const cities = Object.keys(CITIES).map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+  b.innerHTML = '<div class="dots">Templates</div><p class="note" style="margin:0 0 10px">Pick a pantheon template. It sets the names used on your wheel and globe.</p><div class="choices">' + pick + '</div>' +
+    '<div class="dots">Calculators</div>' +
+    '<label>Date and time, in UT<input id="t-jd-in" type="datetime-local" value="' + iso + '"></label><div class="fact"><span>Julian Day</span><b id="t-jd"></b></div>' +
+    '<label style="margin-top:12px">Year for sidereal offset<input id="t-ay-in" type="number" value="' + now.getUTCFullYear() + '"></label><div class="fact"><span>Ayanamsa, approximate Lahiri style</span><b id="t-ay"></b></div>' +
+    '<label style="margin-top:12px">Two ecliptic longitudes, in degrees<div style="display:flex;gap:8px"><input id="t-l1" type="number" value="0" step="0.1" style="flex:1"><input id="t-l2" type="number" value="120" step="0.1" style="flex:1"></div></label><div class="fact"><span>Separation and aspect</span><b id="t-sep"></b></div>' +
+    '<label style="margin-top:12px">Time zone city<select id="t-city">' + cities + '</select></label><div class="fact"><span>Local time now</span><b id="t-tz"></b></div>';
+  function upd(){
+    const v = b.querySelector('#t-jd-in').value;
+    if (v) { const parts = v.split('T'); const d = parts[0].split('-').map(Number); const t = (parts[1] || '00:00').split(':').map(Number); b.querySelector('#t-jd').textContent = (Date.UTC(d[0], d[1] - 1, d[2], t[0], t[1]) / 86400000 + 2440587.5).toFixed(5); }
+    const yr = +b.querySelector('#t-ay-in').value || 2000;
+    b.querySelector('#t-ay').textContent = (23.853 + (yr - 2000) * 0.013969).toFixed(3) + '°';
+    const l1 = +b.querySelector('#t-l1').value, l2 = +b.querySelector('#t-l2').value;
+    let s = norm(l1 - l2); if (s > 180) s = 360 - s;
+    const hit = ASP.find(a => Math.abs(s - a[1]) <= a[2]);
+    b.querySelector('#t-sep').textContent = s.toFixed(2) + '° · ' + (hit ? hit[0] + ' (' + Math.abs(s - hit[1]).toFixed(2) + '° off)' : 'no major aspect');
+    const city = CITIES[b.querySelector('#t-city').value];
+    b.querySelector('#t-tz').textContent = city ? new Date().toLocaleString('en', {timeZone: city.tz, dateStyle: 'medium', timeStyle: 'short'}) : '';
+  }
+  b.querySelectorAll('input, select').forEach(el => { el.oninput = upd; el.onchange = upd; });
+  b.querySelectorAll('[data-p]').forEach(el => el.onclick = () => { S.pantheon = el.dataset.p; save(); flash(PANTHEONS[S.pantheon].name + ' template set.'); toolsApp(b); });
+  upd();
+}
+
+function initWidgets(){
+  S.wsize = S.wsize || {};
+  const SIZES = ['sq', 'md', 'lg'];
+  document.querySelectorAll('#widgets .widget').forEach((el, i) => {
+    const id = i === 0 ? 'clock' : 'sun';
+    const apply = () => { el.classList.remove('sq', 'md', 'lg'); el.classList.add(S.wsize[id] || 'md'); };
+    apply();
+    el.title = 'Click to resize';
+    el.onclick = () => {
+      const cur = SIZES.indexOf(S.wsize[id] || 'md');
+      S.wsize[id] = SIZES[(cur + 1) % SIZES.length];
+      save();
+      apply();
+    };
+  });
+}
+
+const THEMES = {
+  greek: {gold: '#d4af37', palette: [['Aegean blue', '#4a8cff'], ['Marble', '#eef1f6'], ['Olive', '#7a8a3c'], ['Gold', '#d4af37'], ['Terracotta', '#c4623b']], dock: {chart: '#d4af37', calendar: '#4a8cff', lessons: '#eef1f6', notebook: '#7a8a3c', capsule: '#c4623b', tools: '#e0484f', settings: '#4a8cff'}},
+  egyptian: {gold: '#e0a100', palette: [['Lapis', '#1f4fa8'], ['Papyrus', '#e8d9a8'], ['Turquoise', '#2fb3a6'], ['Ochre', '#c98a2b'], ['Carnelian', '#b5392b']], dock: {chart: '#e0a100', calendar: '#1f4fa8', lessons: '#2fb3a6', notebook: '#e8d9a8', capsule: '#b5392b', tools: '#c98a2b', settings: '#2fb3a6'}},
+  norse: {gold: '#c9d3dd', palette: [['Ice', '#a9c8e0'], ['Steel', '#c9ced6'], ['Frost', '#eef1f6'], ['Fjord', '#2c4a5e'], ['Rune red', '#b03a2e']], dock: {chart: '#c9d3dd', calendar: '#a9c8e0', lessons: '#2c4a5e', notebook: '#eef1f6', capsule: '#b03a2e', tools: '#b03a2e', settings: '#a9c8e0'}},
+  navagraha: {gold: '#ff9933', palette: [['Saffron', '#ff9933'], ['Lotus pink', '#e26a9b'], ['Peacock blue', '#1d6f8c'], ['Sandal', '#d9b38c'], ['Indigo', '#3f3d8f']], dock: {chart: '#ff9933', calendar: '#3f3d8f', lessons: '#1d6f8c', notebook: '#e26a9b', capsule: '#ff9933', tools: '#d9b38c', settings: '#1d6f8c'}}
+};
+function pal(){ return (THEMES[S.pantheon] || THEMES.greek).palette; }
+function colourFor(id){ const t = THEMES[S.pantheon] || THEMES.greek; const ov = S.custom && S.custom.dock && S.custom.dock[id]; return ov || t.dock[id] || (CHAKRAS[id] ? CHAKRAS[id].color : '#c9ced6'); }
+function applyTheme(){ const t = THEMES[S.pantheon] || THEMES.greek; document.documentElement.style.setProperty('--gold', t.gold); buildDock(); }
+
+function snap(v){ return Math.round(v / 40) * 40; }
+function clampX(x, el){ return Math.max(0, Math.min(x, innerWidth - el.offsetWidth)); }
+function clampY(y, el){ return Math.max(56, Math.min(y, innerHeight - el.offsetHeight - 90)); }
+function clampTile(el){ el.style.left = clampX(parseFloat(el.style.left) || 0, el) + 'px'; el.style.top = clampY(parseFloat(el.style.top) || 0, el) + 'px'; }
+function addHandles(el, key, onCycle){
+  if (el.querySelector(':scope > .hl')) return;
+  const tl = document.createElement('span'); tl.className = 'hl'; tl.title = 'Click to resize';
+  const br = document.createElement('span'); br.className = 'hr'; br.title = 'Drag to move';
+  tl.innerHTML = dotSVG(DOT_RESIZE); br.innerHTML = dotSVG(DOT_MOVE);
+  el.appendChild(tl); el.appendChild(br);
+  el.dataset.key = key;
+  el.addEventListener('contextmenu', e => { e.preventDefault(); openGlassWin(key); });
+  el.addEventListener('pointerdown', e => { if (!e.target.closest('.hl,.hr')) el.classList.add('pushed'); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, () => el.classList.remove('pushed')));
+  lockVisual(el);
+  el.dataset.tip = tipFor(key);
+  let holdT = null, hx = 0, hy = 0;
+  el.addEventListener('pointerdown', e => { if (e.target.closest('.hl,.hr')) return; hx = e.clientX; hy = e.clientY; clearTimeout(holdT); holdT = setTimeout(() => { el._held = true; openMenu(hx, hy, menuTitle(key), tileItems(el, key)); }, 550); });
+  el.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 8) clearTimeout(holdT); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, () => clearTimeout(holdT)));
+  applyTileStyle(el);
+  tl.addEventListener('click', e => { e.stopPropagation(); onCycle(); });
+  br.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); startMove(el, key, e); });
+}
+function startMove(el, key, e){
+  const r = el.getBoundingClientRect();
+  const ox = e.clientX - r.left, oy = e.clientY - r.top, sx = e.clientX, sy = e.clientY;
+  let moved = false;
+  document.body.classList.add('arranging');
+  const mv = ev => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+    moved = true; el.dataset.moved = '1';
+    el.style.left = (ev.clientX - ox) + 'px'; el.style.top = (ev.clientY - oy) + 'px';
+  };
+  const up = ev => {
+    document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+    document.body.classList.remove('arranging');
+    if (!moved) return;
+    const d = document.getElementById('dock').getBoundingClientRect();
+    if (el.classList.contains('dtile') && ev.clientX > d.left && ev.clientX < d.right && ev.clientY > d.top && ev.clientY < d.bottom) { removeAppTile(el.dataset.app); return; }
+    const x = clampX(snap(ev.clientX - ox), el), y = clampY(snap(ev.clientY - oy), el);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    S.layout[key] = {x: x, y: y}; save();
+  };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+}
+function initTiles(){
+  S.wsize = S.wsize || {}; S.layout = S.layout || {}; S.dtiles = S.dtiles || [];
+  const defs = {clock: {x: innerWidth - 260, y: 70}, sun: {x: innerWidth - 260, y: 250}};
+  document.querySelectorAll('#widgets .widget').forEach((el, i) => {
+    const id = i === 0 ? 'clock' : 'sun';
+    const key = 'w-' + id;
+    el.classList.add('tile');
+    const p = S.layout[key] || defs[id];
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    const SIZES = ['sq', 'md', 'lg'];
+    const apply = () => { el.classList.remove('sq', 'md', 'lg'); el.classList.add(S.wsize[id] || 'md'); };
+    apply();
+    el.onclick = e => tileClick(el, key, e, null);
+    addHandles(el, key, () => {
+      const cur = SIZES.indexOf(S.wsize[id] || 'md');
+      S.wsize[id] = SIZES[(cur + 1) % 3];
+      apply(); clampTile(el);
+      S.layout[key] = {x: parseFloat(el.style.left), y: parseFloat(el.style.top)};
+      save();
+    });
+  });
+  S.dtiles.forEach(t => makeAppTile(t));
+}
+function makeAppTile(t){
+  if (document.getElementById('dt-' + t.id) || !APPS[t.id]) return null;
+  const el = document.createElement('div');
+  el.id = 'dt-' + t.id; el.className = 'glass tile dtile dt' + (t.lvl || 0); el.dataset.app = t.id;
+  el.innerHTML = '<div class="dtbody">' + chakraIcon(t.id) + '<span class="dtl">' + esc(APPS[t.id].t) + '</span></div>';
+  const key = 'app-' + t.id;
+  const p = S.layout[key] || {x: innerWidth / 2 - 32, y: innerHeight / 2 - 120};
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  el.onclick = e => tileClick(el, key, e, () => openWin(t.id, APPS[t.id].t, APPS[t.id].fn));
+  document.getElementById('widgets').appendChild(el);
+  addHandles(el, key, () => {
+    t.lvl = ((t.lvl || 0) + 1) % 3;
+    el.className = 'glass tile dtile dt' + t.lvl;
+    clampTile(el); save();
+  });
+  return el;
+}
+function spawnDeskTile(id, ev){
+  if (document.getElementById('dt-' + id) || !APPS[id]) return;
+  const t = {id: id, lvl: 0};
+  S.dtiles = S.dtiles || []; S.dtiles.push(t); save();
+  const el = makeAppTile(t);
+  if (!el) return;
+  el.style.left = (ev.clientX - 32) + 'px'; el.style.top = (ev.clientY - 32) + 'px';
+  startMove(el, 'app-' + id, ev);
+}
+function removeAppTile(id){
+  S.dtiles = (S.dtiles || []).filter(t => t.id !== id);
+  if (S.layout) delete S.layout['app-' + id];
+  const el = document.getElementById('dt-' + id);
+  if (el) el.remove();
+  save();
+}
+function dockDrag(e, id){
+  const sx = e.clientX, sy = e.clientY, dockEl = e.currentTarget;
+  const hold = setTimeout(() => { dockEl._held = true; up(); openMenu(sx, sy, APPS[id].t, dockItems(id)); }, 550);
+  const up = () => { clearTimeout(hold); document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
+  const mv = ev => {
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+    up();
+    spawnDeskTile(id, ev);
+  };
+  document.addEventListener('pointermove', mv);
+  document.addEventListener('pointerup', up);
+}
+
+const GRAD = {
+  none: null,
+  aurora: 'linear-gradient(135deg, rgba(74,140,255,__A__), rgba(63,191,127,__A__))',
+  dusk: 'linear-gradient(160deg, rgba(224,72,79,__A__), rgba(242,201,76,__A__))',
+  sea: 'linear-gradient(180deg, rgba(29,111,140,__A__), rgba(5,7,12,__A__))',
+  gold: 'linear-gradient(135deg, rgba(212,175,55,__A__), rgba(107,90,69,__A__))'
+};
+function tileStyle(key){ S.tstyle = S.tstyle || {}; return Object.assign({g: 'none', a: 0.07, b: 26, eq: false}, S.tstyle[key] || {}); }
+function applyTileStyle(el){
+  const key = el.dataset.key; if (!key) return;
+  const st = tileStyle(key), a = String(st.a);
+  el.style.background = GRAD[st.g] ? GRAD[st.g].split('__A__').join(a) : 'rgba(255,255,255,' + a + ')';
+  el.style.backdropFilter = 'blur(' + st.b + 'px) saturate(160%)';
+  el.style.webkitBackdropFilter = 'blur(' + st.b + 'px) saturate(160%)';
+  let c = el.querySelector(':scope > canvas.eq');
+  if (st.eq && !c) { c = document.createElement('canvas'); c.className = 'eq'; el.appendChild(c); }
+  if (!st.eq && c) c.remove();
+}
+function tileEl(key){ return document.querySelector('[data-key="' + key + '"]'); }
+function openGlassWin(key){
+  const el = tileEl(key); if (!el) return;
+  openWin('glass-' + key, 'Glass · ' + key.replace('-', ' '), body => {
+    const st = tileStyle(key);
+    body.innerHTML = '<label>Gradient<select id="gg">' + Object.keys(GRAD).map(k => '<option value="' + k + '"' + (k === st.g ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></label>' +
+      '<label>Transparency<input id="ga" type="range" min="0.02" max="0.5" step="0.01" value="' + st.a + '"></label>' +
+      '<label>Blur<input id="gb" type="range" min="0" max="40" step="1" value="' + st.b + '"></label>' +
+      '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ge" style="width:auto;margin:0"' + (st.eq ? ' checked' : '') + '> Equaliser and sound</label>' +
+      '<p class="note">Heavy blur can slow older computers. Sound is a soft built-in tone, and it only starts when you switch it on.</p>';
+    const patch = p => { S.tstyle = S.tstyle || {}; S.tstyle[key] = Object.assign(tileStyle(key), p); save(); applyTileStyle(el); };
+    body.querySelector('#gg').onchange = e => patch({g: e.target.value});
+    body.querySelector('#ga').oninput = e => patch({a: +e.target.value});
+    body.querySelector('#gb').oninput = e => patch({b: +e.target.value});
+    body.querySelector('#ge').onchange = e => { if (e.target.checked) audioOn(); else audioOff(); patch({eq: e.target.checked}); };
+  });
+}
+const AU = {ctx: null, an: null, data: null, on: false};
+function audioOn(){
+  if (!AU.ctx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) { flash('This browser has no sound.'); return; }
+    AU.ctx = new C();
+    AU.an = AU.ctx.createAnalyser(); AU.an.fftSize = 256;
+    AU.data = new Uint8Array(AU.an.frequencyBinCount);
+    const master = AU.ctx.createGain(); master.gain.value = 0.04;
+    master.connect(AU.an); AU.an.connect(AU.ctx.destination);
+    [[110, 'triangle', 0], [164.8, 'sine', 3], [220, 'sine', -3]].forEach(([f, t, d]) => { const o = AU.ctx.createOscillator(); o.type = t; o.frequency.value = f; o.detune.value = d; o.connect(master); o.start(); });
+  }
+  AU.ctx.resume(); AU.on = true;
+}
+function audioOff(){ if (AU.ctx) AU.ctx.suspend(); AU.on = false; }
+let eqRunning = false;
+function startEq(){ if (eqRunning) return; eqRunning = true; requestAnimationFrame(eqFrame); }
+function eqFrame(){
+  if (AU.on && AU.an) AU.an.getByteFrequencyData(AU.data);
+  document.querySelectorAll('canvas.eq').forEach(c => {
+    const el = c.parentElement;
+    el.classList.toggle('playing', !!(AU.on && AU.an));
+    if (c.width !== el.offsetWidth) c.width = el.offsetWidth;
+    if (c.height !== c.offsetHeight) c.height = c.offsetHeight;
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    const bars = 24, bw = c.width / bars;
+    for (let i = 0; i < bars; i++) {
+      const v = (AU.on && AU.data) ? AU.data[Math.floor(i * AU.data.length * 0.6 / bars)] / 255 : 0.08;
+      const bh = Math.max(2, v * c.height);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fillRect(i * bw + 2, c.height - bh, bw - 4, bh);
+    }
+  });
+  requestAnimationFrame(eqFrame);
+}
+
+function fieldStyle(){ return Object.assign({g: 'none', a: 0.03, b: 12}, S.field || {}); }
+function applyField(){
+  const f = document.getElementById('field'); if (!f) return;
+  const st = fieldStyle(), a = String(st.a);
+  f.style.background = GRAD[st.g] ? GRAD[st.g].split('__A__').join(a) : 'rgba(255,255,255,' + a + ')';
+  f.style.backdropFilter = 'blur(' + st.b + 'px)';
+  f.style.webkitBackdropFilter = 'blur(' + st.b + 'px)';
+}
+function resetDesktop(){
+  S.layout = {}; S.wsize = {}; S.tstyle = {}; S.custom = {}; S.dtiles = []; S.field = null;
+  save();
+  location.reload();
+}
+
+function packDown(){
+  S.wsize = {clock: 'sq', sun: 'sq'};
+  document.querySelectorAll('#widgets .widget').forEach(el => { el.classList.remove('sq', 'md', 'lg'); el.classList.add('sq'); });
+  document.querySelectorAll('#widgets .dtile').forEach(el => { el.className = 'glass tile dtile dt0'; });
+  S.dtiles = (S.dtiles || []).map(t => Object.assign(t, {lvl: 0}));
+  document.querySelectorAll('#widgets .tile').forEach(el => {
+    clampTile(el);
+    if (el.dataset.key) S.layout[el.dataset.key] = {x: parseFloat(el.style.left), y: parseFloat(el.style.top)};
+  });
+  save();
+  flash('Tiles packed down to small.');
+}
+
+function lockVisual(el){ const k = el.dataset.key; el.classList.toggle('locked', !!(S.locks && S.locks[k])); }
+function tileClick(el, key, e, action){
+  if (el._held) { el._held = false; return; }
+  S.locks = S.locks || {};
+  if (e.detail >= 2) {
+    clearTimeout(el._t);
+    if (S.locks[key]) delete S.locks[key]; else S.locks[key] = true;
+    save(); lockVisual(el);
+    return;
+  }
+  if (action) { clearTimeout(el._t); el._t = setTimeout(action, 240); }
+}
+
+const DOT_RESIZE = [[3, 3], [7, 3], [3, 7], [7, 7]];
+const DOT_MOVE = [[7, 3], [5, 5], [3, 7]];
+function dotSVG(pts){ return '<svg viewBox="0 0 10 10" aria-hidden="true">' + pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1"/>').join('') + '</svg>'; }
+
+const BRAILLE_POS = [[3, 2], [3, 6], [3, 10], [7, 2], [7, 6], [7, 10]];
+function brailleSVG(mask, colour, px){
+  const w = px || 14, h = Math.round(w * 1.2);
+  let s = '<svg viewBox="0 0 10 12" width="' + w + '" height="' + h + '" aria-hidden="true">';
+  for (let i = 0; i < 6; i++) {
+    const on = (mask >> i) & 1, p = BRAILLE_POS[i];
+    s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.3" fill="' + (on ? (colour || '#eef1f6') : 'rgba(255,255,255,.12)') + '"/>';
+  }
+  return s + '</svg>';
+}
+const SYMBOLS = {
+  off: {m: 0, c: '#6b7280', label: 'Off'},
+  idle: {m: 1, c: '#eef1f6', label: 'Idle'},
+  hover: {m: 3, c: '#a9c4ff', label: 'Hover'},
+  active: {m: 5, c: '#4a8cff', label: 'Active'},
+  locked: {m: 21, c: '#d4af37', label: 'Locked'},
+  playing: {m: 56, c: '#3fbf7f', label: 'Playing sound'},
+  sync: {m: 27, c: '#22d3ee', label: 'Syncing'},
+  saved: {m: 48, c: '#84cc16', label: 'Saved'},
+  warn: {m: 45, c: '#f59e0b', label: 'Warning'},
+  error: {m: 63, c: '#e0484f', label: 'Error'},
+  move: {m: 36, c: '#b57edc', label: 'Moving'},
+  resize: {m: 15, c: '#f08a3c', label: 'Resizing'}
+};
+const SPECTRUM = ['#e0484f', '#f08a3c', '#f2c94c', '#3fbf7f', '#22d3ee', '#4a8cff', '#6a5acd', '#b57edc', '#d4af37', '#c9ced6', '#eef1f6', '#6b5a45', '#111111'];
+
+function menuTitle(key){ return key.indexOf('app-') === 0 ? APPS[key.slice(4)].t : tipFor(key); }
+function tipFor(key){ if (key.indexOf('app-') === 0) return APPS[key.slice(4)] ? APPS[key.slice(4)].t : ''; return key === 'w-clock' ? 'Clock' : (key === 'w-sun' ? 'Sun today' : ''); }
+let TIP = {t: null, el: null};
+function showTip(t){
+  let tip = document.getElementById('tip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; document.body.appendChild(tip); }
+  tip.textContent = t.dataset.tip;
+  const r = t.getBoundingClientRect();
+  tip.style.left = (r.left + r.width / 2) + 'px'; tip.style.top = (r.top - 10) + 'px';
+  tip.classList.add('on');
+}
+function hideTip(){ clearTimeout(TIP.t); const tip = document.getElementById('tip'); if (tip) tip.classList.remove('on'); }
+let tipsReady = false;
+function initTips(){
+  if (tipsReady) return; tipsReady = true;
+  document.addEventListener('pointerover', e => {
+    const t = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!t || t === TIP.el) return;
+    TIP.el = t; hideTip();
+    TIP.t = setTimeout(() => showTip(t), 350);
+  });
+  document.addEventListener('pointerout', e => {
+    const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tip]') : null;
+    if (!to) { TIP.el = null; hideTip(); }
+  });
+  document.addEventListener('pointerdown', () => hideTip());
+}
+let MENU_OUT = null;
+function closeMenu(){
+  const m = document.getElementById('menu'); if (m) m.remove();
+  if (MENU_OUT) { document.removeEventListener('pointerdown', MENU_OUT, true); MENU_OUT = null; }
+}
+function openMenu(x, y, title, items){
+  closeMenu();
+  const m = document.createElement('div');
+  m.id = 'menu'; m.className = 'glass';
+  m.innerHTML = "<div class='tree'><div class='node'>\u25be " + esc(title) + "</div>" + items.map((it, i) => it[1] ? "<div class='leaf' data-i='" + i + "'><span class='lf'>\u25b8</span>" + esc(it[0]) + "</div>" : "<div class='node'>\u25be " + esc(it[0]) + "</div>").join('') + '</div>';
+  document.body.appendChild(m);
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(56, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  m.querySelectorAll('.leaf').forEach(l => l.onclick = () => { const it = items[+l.dataset.i]; closeMenu(); it[1](); });
+  MENU_OUT = e => { if (!e.target.closest || !e.target.closest('#menu')) closeMenu(); };
+  setTimeout(() => document.addEventListener('pointerdown', MENU_OUT, true), 0);
+}
+function tileItems(el, key){
+  const isApp = key.indexOf('app-') === 0, id = isApp ? key.slice(4) : null;
+  const items = [];
+  if (isApp) items.push(['Open ' + APPS[id].t, () => openWin(id, APPS[id].t, APPS[id].fn)]);
+  items.push([S.locks && S.locks[key] ? 'Unlock' : 'Lock', () => { S.locks = S.locks || {}; if (S.locks[key]) delete S.locks[key]; else S.locks[key] = true; save(); lockVisual(el); }]);
+  items.push(['Resize one step', () => el.querySelector('.hl').click()]);
+  items.push(['Glass\u2026', () => openGlassWin(key)]);
+  if (isApp) items.push(['Remove from desktop', () => removeAppTile(id)]);
+  items.push(['Desktop', null]);
+  items.push(['Pack everything down', () => packDown()]);
+  items.push(['Settings\u2026', () => openWin('settings', 'Settings', settingsApp)]);
+  return items;
+}
+function spawnAt(id){
+  if (document.getElementById('dt-' + id)) return;
+  S.dtiles = S.dtiles || [];
+  const t = {id: id, lvl: 0};
+  S.dtiles.push(t); save(); makeAppTile(t);
+}
+function dockItems(id){
+  const onDesk = !!document.getElementById('dt-' + id);
+  return [
+    ['Open ' + APPS[id].t, () => openWin(id, APPS[id].t, APPS[id].fn)],
+    onDesk ? ['Remove from desktop', () => removeAppTile(id)] : ['Show on desktop', () => spawnAt(id)],
+    ['Desktop', null],
+    ['Pack everything down', () => packDown()],
+    ['Settings\u2026', () => openWin('settings', 'Settings', settingsApp)]
+  ];
+}
+
+function showWalk(step){
+  S.perm = S.perm || {};
+  $('#onboard').hidden = false;
+  const c = $('#card');
+  const dots = '<div class="dots">' + (step + 1) + ' · 4</div>';
+  if (step === 0) {
+    c.innerHTML = dots + '<h2>Welcome to Water OS</h2><p class="mono">$ water-os --first-run</p><p>Three quick choices, each optional. You can change any of them later in Settings.</p><div class="row"><span></span><button class="btn" id="w-next">Begin</button></div>';
+    $('#w-next').onclick = () => showWalk(1);
+  } else if (step === 1) {
+    c.innerHTML = dots + '<h2>Sound</h2><p>A soft built-in tone can move the equaliser on your tiles. It only plays when you switch it on, and it is generated here, so no audio files are downloaded.</p><div class="row"><button class="btn ghost" id="w-no">Not now</button><button class="btn" id="w-yes">Allow sound</button></div>';
+    $('#w-no').onclick = () => { S.perm.sound = false; save(); showWalk(2); };
+    $('#w-yes').onclick = () => { try { audioOn(); audioOff(); } catch (e) {} S.perm.sound = true; save(); showWalk(2); };
+  } else if (step === 2) {
+    c.innerHTML = dots + '<h2>Storage</h2><p>Your profile, notes, layout and capsules are kept in this browser. Asking the browser to keep them stops it clearing that data when space runs low. Nothing leaves your device.</p><div class="row"><button class="btn ghost" id="w-no">Not now</button><button class="btn" id="w-yes">Keep my data</button></div><p class="note" id="w-res"></p>';
+    $('#w-no').onclick = () => { S.perm.storage = false; save(); showWalk(3); };
+    $('#w-yes').onclick = async () => {
+      let ok = false;
+      try { ok = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch (e) { ok = false; }
+      S.perm.storage = ok; save();
+      $('#w-res').textContent = ok ? 'The browser agreed to keep your data.' : 'The browser did not grant that. Your data is still kept here, but it may be cleared if space runs low.';
+      setTimeout(() => showWalk(3), 1400);
+    };
+  } else {
+    c.innerHTML = dots + '<h2>All set</h2><p class="mono">$ water-os --ready</p><p>Sound: ' + (S.perm.sound ? 'allowed' : 'off') + '. Storage: ' + (S.perm.storage ? 'kept' : 'standard') + '.</p><div class="row"><span></span><button class="btn" id="w-go">Enter</button></div>';
+    $('#w-go').onclick = () => {
+      S.perm.seen = true; save();
+      $('#onboard').hidden = true;
+      if (S.profile) { if ($('#desktop').hidden) showDesktop(); } else showOnboard();
+    };
+  }
+}
+
+const MANIFEST = [
+  {m: 'sky', role: 'Sun and Moon positions, sunrise and sunset', lic: 'Meeus formulas (facts)'},
+  {m: 'planets', role: 'Mercury to Saturn, approximate elements', lic: 'JPL / Standish, public domain'},
+  {m: 'wheel', role: 'natal wheel drawing', lic: 'project code'},
+  {m: 'globe', role: '3D natal globe', lic: 'three.js, MIT'},
+  {m: 'tiles', role: 'desktop tiles, handles, lock, glass', lic: 'project code'},
+  {m: 'dock', role: 'app dock with chakra icons', lic: 'project code'},
+  {m: 'capsule', role: 'time capsules', lic: 'project code'},
+  {m: 'lessons', role: 'language cards', lic: 'to be cited (Tatoeba CC BY 2.0 FR)'},
+  {m: 'equaliser', role: 'built-in tone and bars', lic: 'project code, Web Audio'},
+  {m: 'dos', role: 'this boot and its commands', lic: 'project code'}
+];
+let DOS = {done: null};
+function afterDos(){ if (S.perm && S.perm.seen) { if (S.profile) showDesktop(); else showOnboard(); } else showWalk(0); }
+function dosChecks(){
+  let store = false;
+  try { localStorage.setItem('__water_probe', '1'); localStorage.removeItem('__water_probe'); store = true; } catch (e) { store = false; }
+  return [
+    ['Water OS core', true],
+    ['Sky engine', typeof bodiesAt === 'function'],
+    ['Planet table', typeof helio === 'function'],
+    ['Globe library', typeof THREE !== 'undefined'],
+    ['Local storage', store],
+    ['IndexedDB', !!window.indexedDB],
+    ['Sound', !!(window.AudioContext || window.webkitAudioContext)],
+    ['Persistent storage', !!(navigator.storage && navigator.storage.persist)],
+    ['Profile', !!S.profile]
+  ];
+}
+function dosPrint(s){ const o = $('#dosout'); o.textContent += s + '\n'; o.scrollTop = o.scrollHeight; }
+function dosEnd(){ $('#dos').hidden = true; const d = DOS.done; DOS.done = null; if (d) d(); }
+function dosBoot(done){
+  DOS.done = done;
+  $('#dos').hidden = false;
+  $('#dosout').textContent = '';
+  const input = $('#dosin');
+  if (!input.dataset.wired) {
+    input.dataset.wired = '1';
+    input.onkeydown = e => {
+      if (e.key === 'Enter') { const v = input.value; input.value = ''; dosRun(v); }
+      if (e.key === 'Escape') dosEnd();
+    };
+  }
+  const script = ['Water OS 0.9  browser build', 'Checking the machine...']
+    .concat(dosChecks().map(c => c[0] + ' ........ ' + (c[1] ? '[ OK ]' : '[WARN]')))
+    .concat(['', 'Type HELP for commands, or press ENTER to start.', '']);
+  let i = 0;
+  const tick = () => { if (i < script.length) { dosPrint(script[i++]); setTimeout(tick, 140); } else { input.focus(); } };
+  tick();
+}
+function dosRun(raw){
+  const cmd = raw.trim().toLowerCase();
+  dosPrint('C:WATER>' + raw);
+  if (cmd === '' || cmd === 'exit' || cmd === 'start') return dosEnd();
+  if (cmd === 'cls') { $('#dosout').textContent = ''; return; }
+  if (cmd === 'help') return dosPrint('VER  DOCTOR  MODULES  DIR  MEM  SKY  CLS  EXIT   (ENTER starts the desktop)');
+  if (cmd === 'ver') return dosPrint('Water OS 0.9, single-file browser build. Licences are listed under MODULES.');
+  if (cmd === 'doctor') return dosChecks().forEach(c => dosPrint(c[0] + ' ... ' + (c[1] ? 'OK' : 'WARN')));
+  if (cmd === 'modules') return MANIFEST.forEach(x => dosPrint(x.m.padEnd(10) + x.role + ' | ' + x.lic));
+  if (cmd === 'dir') {
+    dosPrint('APPS: ' + Object.keys(APPS).join(' '));
+    dosPrint('TILES ON DESKTOP: ' + ((S.dtiles || []).length));
+    dosPrint('OPEN WINDOWS: ' + document.querySelectorAll('.win').length);
+    return;
+  }
+  if (cmd === 'mem') return dosPrint('SAVED STATE: ' + JSON.stringify(S).length + ' bytes, in this browser only');
+  if (cmd === 'sky') {
+    const b = bodiesAt(Date.now() / 86400000 + 2440587.5), s = signOf(b.sun), m = signOf(b.moon);
+    return dosPrint('SUN ' + s.name + ' ' + s.deg + '   MOON ' + m.name + ' ' + m.deg);
+  }
+  if (petCmd(cmd, raw)) return;
+  dosPrint('Bad command or file name. Type HELP.');
+}
+
+const STAGES = ['egg', 'sprout', 'hatchling', 'companion'];
+const STAGE_MASK = [1, 5, 21, 63];
+const CONCEPTS = {
+  moon: {title: 'Moon phase tile', cost: 5, steps: ['read the Moon longitude from the sky engine', 'find its angle from the Sun', 'show the phase as a braille symbol', 'add a small tile to the desktop'], cite: 'Meeus formulas (sky module)'},
+  solar: {title: 'Solar tile', cost: 5, steps: ['read sunrise, sunset and twilight for the birth place', 'show the Sun altitude now', 'show the next equinox and solstice'], cite: 'Meeus formulas; NOAA Space Weather Prediction Center, https://www.swpc.noaa.gov/products-and-data (public domain per NOAA)'},
+  transit: {title: 'Transit watch', cost: 10, steps: ['scan the next 30 days', 'mark each exact aspect within one degree', 'list them in the Calendar'], cite: 'planets module: JPL approximate positions, https://ssd.jpl.nasa.gov/planets/approx_pos.html (US Government work)'},
+  cite: {title: 'Citation panel', cost: 8, steps: ['collect every module licence from the manifest', 'show them in an About window'], cite: 'MANIFEST in the DOS module'}
+};
+function minutes(){ return Math.floor(((S.pet && S.pet.sec) || 0) / 60); }
+function stageOf(m){ return m >= 240 ? 3 : m >= 60 ? 2 : m >= 10 ? 1 : 0; }
+function petBubble(text, btns){
+  const old = document.getElementById('petbubble'); if (old) old.remove();
+  const b = document.createElement('div');
+  b.id = 'petbubble'; b.className = 'glass';
+  b.innerHTML = '<div class=\'bline\'>' + esc(text) + '</div><div class=\'row\'>' + btns.map((x, i) => '<button class=\'btn ghost\' data-i=\'' + i + '\'>' + esc(x[0]) + '</button>').join('') + '</div>';
+  document.body.appendChild(b);
+  const p = document.getElementById('pet').getBoundingClientRect();
+  b.style.left = Math.max(8, p.left - 220) + 'px';
+  b.style.top = Math.max(56, p.top - 140) + 'px';
+  b.querySelectorAll('button').forEach(x => x.onclick = () => { const f = btns[+x.dataset.i][1]; b.remove(); if (f) f(); });
+}
+function renderPet(){
+  const m = minutes(), st = stageOf(m);
+  const g = document.getElementById('petglyph');
+  if (g) g.innerHTML = brailleSVG(STAGE_MASK[st], '#d4af37', 34);
+  const l = document.getElementById('petline');
+  if (l) l.textContent = STAGES[st] + ' \u00b7 ' + m + ' building min';
+}
+function checkGrowth(){
+  const st = stageOf(minutes());
+  if (st > (S.pet.lastStage || 0)) {
+    S.pet.lastStage = st; save();
+    petBubble('I grew into a ' + STAGES[st] + '. Shall I show you what I can draft?', [['Show me', () => openConsole('concepts')], ['Later', null]]);
+  }
+}
+function petTick(){
+  const d = document.getElementById('desktop');
+  if (!d || d.hidden || document.hidden) return;
+  S.pet.sec = (S.pet.sec || 0) + 1;
+  if (S.pet.sec % 30 === 0) save();
+  renderPet();
+  checkGrowth();
+}
+function openConsole(view){
+  $('#dos').hidden = false;
+  dosPrint('C:WATER>' + (view ? ' ' + view : ''));
+  if (view === 'concepts') listConcepts(); else dosPrint('Type HELP. Type CONCEPTS to see what I can draft.');
+  $('#dosin').focus();
+}
+function listConcepts(){
+  Object.keys(CONCEPTS).forEach(k => dosPrint(k.padEnd(10) + CONCEPTS[k].title + ' (' + CONCEPTS[k].cost + ' min)'));
+  dosPrint('Try: ALLOW BUILD, then BUILD MOON');
+}
+function buildConcept(k){
+  const c = CONCEPTS[k];
+  if (!c) return dosPrint('No concept called ' + k + '. Type CONCEPTS.');
+  if (!S.pet.granted.build) return dosPrint('I need your permission first. Type ALLOW BUILD.');
+  if (minutes() < c.cost) return dosPrint('This needs ' + c.cost + ' building minutes and you have ' + minutes() + '. Keep working and I will grow.');
+  S.pet.sec -= c.cost * 60;
+  S.notes = (S.notes || '') + '\n\n' + c.title + '\n' + c.steps.map((s, i) => (i + 1) + '. ' + s).join('\n') + '\nSource: ' + c.cite + '\n';
+  save(); renderPet();
+  dosPrint('Drafted into your Notebook for ' + c.cost + ' minutes. I write notes, not code on your machine.');
+  flash('Concept drafted in Notebook.');
+}
+function petCmd(cmd, raw){
+  if (cmd === 'pet') { dosPrint('STAGE: ' + STAGES[stageOf(minutes())] + '   BUILDING MINUTES: ' + minutes()); return true; }
+  if (cmd === 'concepts') { listConcepts(); return true; }
+  if (cmd.indexOf('pkg') === 0) return pkgCmd(cmd.slice(3).trim());
+  if (cmd === 'allow build') { S.pet.granted.build = true; save(); dosPrint('Drafting is allowed. Notes only.'); return true; }
+  if (cmd.indexOf('build ') === 0) {
+    const name = cmd.slice(6).trim();
+    if (!(S.pkg || {})[name]) { dosPrint('Not installed. Type: pkg install ' + name); return true; }
+    buildConcept(name); return true;
+  }
+  if (cmd === 'help') { dosPrint('PET  CONCEPTS  ALLOW BUILD  BUILD <NAME>  (for deep help, ask Claude in the chat)'); return true; }
+  return false;
+}
+function initPet(){
+  if (document.getElementById('pet')) return;
+  S.pet = S.pet || {sec: 0, granted: {}, lastStage: 0};
+  S.layout = S.layout || {};
+  const el = document.createElement('div');
+  el.id = 'pet'; el.className = 'glass tile sq';
+  el.innerHTML = '<div class=\'petbody\'><div id=\'petglyph\'></div><div class=\'sub\' id=\'petline\'></div></div>';
+  document.getElementById('widgets').appendChild(el);
+  el.dataset.key = 'w-pet';
+  const p = S.layout['w-pet'] || {x: innerWidth - 180, y: innerHeight - 260};
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  addHandles(el, 'w-pet', () => { el.classList.toggle('md'); el.classList.toggle('sq'); clampTile(el); });
+  el.dataset.tip = 'DOS';
+  el.addEventListener('click', e => { if (el.dataset.moved) { delete el.dataset.moved; return; } openConsole(); });
+  renderPet();
+  initTerm();
+  setInterval(petTick, 1000);
+  if (!S.pet.greeted) { S.pet.greeted = true; save(); petBubble('Hello, I am DOS. Type HELP, or ask Claude in the chat for deeper help.', [['Thanks', null]]); }
+}
+
+function pkgCmd(arg){
+  const parts = arg.split(/\s+/), sub = parts[0] || '', name = parts[1] || '';
+  S.pkg = S.pkg || {};
+  if (sub === '' || sub === 'help') { dosPrint('pkg list | info <name> | install <name> | remove <name> | doctor | update'); return true; }
+  if (sub === 'list') { Object.keys(CONCEPTS).forEach(k => dosPrint((S.pkg[k] ? '[installed] ' : '[available] ') + k + '  ' + CONCEPTS[k].title)); return true; }
+  if (sub === 'info') {
+    const c = CONCEPTS[name];
+    if (!c) { dosPrint('No package called ' + name); return true; }
+    dosPrint(c.title + '  cost ' + c.cost + ' min');
+    c.steps.forEach((s, i) => dosPrint((i + 1) + '. ' + s));
+    dosPrint('source: ' + c.cite);
+    return true;
+  }
+  if (sub === 'install') {
+    const c = CONCEPTS[name];
+    if (!c) { dosPrint('No package called ' + name); return true; }
+    if (!c.cite || !c.steps.length) { dosPrint('Refused: the package is missing its source or steps.'); return true; }
+    S.pkg[name] = '0.1'; save();
+    dosPrint('installed ' + name + ' 0.1, source checked: ' + c.cite);
+    return true;
+  }
+  if (sub === 'remove') {
+    if (S.pkg[name]) { delete S.pkg[name]; save(); dosPrint('removed ' + name); } else dosPrint(name + ' is not installed');
+    return true;
+  }
+  if (sub === 'doctor') {
+    const names = Object.keys(S.pkg);
+    if (!names.length) dosPrint('nothing installed');
+    names.forEach(k => dosPrint(k + ' ... ' + (CONCEPTS[k] && CONCEPTS[k].cite ? 'OK' : 'WARN')));
+    return true;
+  }
+  if (sub === 'sources') { SOURCES.forEach(s => { dosPrint(s.name); dosPrint('  ' + s.url); dosPrint('  licence: ' + s.lic + ' | used for: ' + s.use); }); return true; }
+  if (sub === 'update') { dosPrint('Packages ship with this page. Nothing to fetch yet.'); return true; }
+  dosPrint('Unknown pkg command. Type pkg help');
+  return true;
+}
+const SOURCES = [
+  {name: 'JPL approximate planet positions', url: 'https://ssd.jpl.nasa.gov/planets/approx_pos.html', lic: 'US Government work, public domain', use: 'planets module (Keplerian elements)'},
+  {name: 'JPL Horizons on-line ephemeris', url: 'https://ssd.jpl.nasa.gov/horizons/', lic: 'free public service, cite JPL', use: 'spot checks of planet positions'},
+  {name: 'JPL ephemeris export notes', url: 'https://ssd.jpl.nasa.gov/planets/eph_export.html', lic: 'US Government work', use: 'future precomputed table (DE440)'},
+  {name: 'NOAA Space Weather Prediction Center', url: 'https://www.swpc.noaa.gov/products-and-data', lic: 'public domain per NOAA, attribution requested', use: 'solar weather (future solar tile)'},
+  {name: 'Ptolemy, Tetrabiblos (Ashmand 1822 translation)', url: 'https://www.gutenberg.org/ebooks/70850', lic: 'public domain in the USA, check NZ position', use: 'historical doctrine in templates'},
+  {name: 'General Service List (West 1953)', url: 'https://en.wikipedia.org/wiki/General_Service_List', lic: 'book from 1953, check status before reuse', use: 'frequency ladder idea only'},
+  {name: 'Tatoeba sentences', url: 'https://tatoeba.org', lic: 'CC BY 2.0 FR, credit required', use: 'language sentence packs (future)'},
+  {name: 'Glottolog language catalogue', url: 'https://glottolog.org', lic: 'Creative Commons, check version', use: 'language family branches'},
+  {name: 'three.js', url: 'https://github.com/mrdoob/three.js', lic: 'MIT, check licence file', use: 'natal globe'},
+  {name: 'Stellarium (study only, not copied)', url: 'https://github.com/Stellarium/stellarium', lic: 'GPL, so we read and do not copy', use: 'sky design reference'}
+];
+const DOSCMDS = ['pet', 'concepts', 'allow build', 'build moon', 'build solar', 'build transit', 'build cite', 'pkg list', 'pkg info', 'pkg install', 'pkg remove', 'pkg doctor', 'pkg update', 'pkg sources', 'doctor', 'modules', 'dir', 'mem', 'sky', 'ver', 'help', 'cls', 'exit'];
+const DOSH = {list: (S && S.doshist) || [], i: 0};
+DOSH.i = DOSH.list.length;
+function dosSuggest(v){
+  const s = v.toLowerCase();
+  if (!s) return '';
+  const hist = DOSH.list.slice().reverse().find(h => h.toLowerCase().indexOf(s) === 0 && h.toLowerCase() !== s);
+  if (hist) return hist.slice(v.length);
+  const c = DOSCMDS.find(x => x.indexOf(s) === 0 && x !== s);
+  return c ? c.slice(v.length) : '';
+}
+function dosGhost(){
+  const v = $('#dosin').value, tail = dosSuggest(v);
+  $('#dosghost').innerHTML = '<span style=\'color:transparent\'>' + esc(v) + '</span><b>' + esc(tail) + '</b>';
+}
+function dosKey(e){
+  const inp = $('#dosin');
+  if (e.key === 'Enter') {
+    const v = inp.value.trim();
+    if (v) { DOSH.list.push(v); if (DOSH.list.length > 50) DOSH.list.shift(); DOSH.i = DOSH.list.length; S.doshist = DOSH.list.slice(); save(); }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (DOSH.list.length) { DOSH.i = Math.max(0, DOSH.i - 1); inp.value = DOSH.list[DOSH.i] || ''; }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    DOSH.i = Math.min(DOSH.list.length, DOSH.i + 1); inp.value = DOSH.list[DOSH.i] || '';
+  } else if (e.key === 'Tab' || (e.key === 'ArrowRight' && inp.selectionStart === inp.value.length)) {
+    const t = dosSuggest(inp.value);
+    if (t) { e.preventDefault(); inp.value += t; }
+  }
+  setTimeout(dosGhost, 0);
+}
+let termReady = false;
+function initTerm(){
+  if (termReady) return; termReady = true;
+  const inp = $('#dosin');
+  inp.addEventListener('keydown', dosKey, true);
+  inp.addEventListener('input', dosGhost);
+  dosGhost();
+}
+
+/* ---------- apps ---------- */
+function capsuleApp(b){
+  S.capsules = S.capsules || [];
+  const iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  const oneYear = new Date(Date.now() + 365 * 86400000);
+  const now = Date.now();
+  const opened = S.capsules.filter(c => now >= c.opens);
+  if (opened.length && !S.capsules.some(c => c.seenAt)) { flash('A time capsule has opened.'); }
+  let h = '<p class="note" style="margin:0 0 10px">Seal a note together with the sky as it is right now. It stays shut until the date you choose.</p>' +
+    '<textarea id="cap-text" placeholder="Write to the you who opens this..." style="min-height:110px"></textarea>' +
+    '<div class="row" style="margin:10px 0 18px"><input id="cap-date" type="date" value="' + iso(oneYear) + '" style="width:auto"><button class="btn" id="cap-seal">Seal capsule</button></div>';
+  const list = S.capsules.slice().reverse().map(c => {
+    const isOpen = now >= c.opens;
+    if (isOpen) {
+      return '<div class="fact" style="margin-bottom:10px;box-shadow:0 0 0 1px var(--gold)"><span>Opened ' + esc(new Date(c.opens).toDateString()) + ' · sealed ' + esc(new Date(c.sealed).toDateString()) + '</span><p style="margin:6px 0">' + esc(c.text) + '</p><small style="color:var(--mute)">Sky at sealing: ' + esc(c.sky) + '</small></div>';
+    }
+    const days = Math.ceil((c.opens - now) / 86400000);
+    return '<div class="fact" style="margin-bottom:10px"><span>Sealed · opens in ' + days + ' day' + (days === 1 ? '' : 's') + '</span><small style="color:var(--mute)">' + esc(new Date(c.opens).toDateString()) + '</small></div>';
+  }).join('');
+  b.innerHTML = h + (list || '<p class="note">No capsules yet.</p>') ;
+  S.capsules.forEach(c => { if (now >= c.opens) c.seenAt = c.seenAt || now; });
+  save();
+  b.querySelector('#cap-seal').onclick = () => {
+    const text = b.querySelector('#cap-text').value.trim();
+    const dv = b.querySelector('#cap-date').value;
+    if (!text || !dv) { flash('Write something, and choose the day it opens.'); return; }
+    const opens = new Date(dv + 'T00:00').getTime();
+    if (!(opens > Date.now())) { flash('Choose a day in the future.'); return; }
+    const bod = bodiesAt(Date.now() / 86400000 + 2440587.5);
+    const s = signOf(bod.sun), m = signOf(bod.moon);
+    S.capsules.push({text: text, sealed: Date.now(), opens: opens, sky: 'Sun ' + s.glyph + ' ' + s.name + ' ' + s.deg + '°, Moon ' + m.glyph + ' ' + m.name + ' ' + m.deg + '°'});
+    save();
+    flash('Capsule sealed. It opens on ' + new Date(opens).toDateString() + '.');
+    capsuleApp(b);
+  };
+}
+function wheel(sun, moon, P, extra){
+  const pt = (l, r) => { const a = l * Math.PI / 180; return [200 + r * Math.cos(a), 200 - r * Math.sin(a)]; };
+  let s = '<svg class="wheel" viewBox="0 0 400 400" role="img" aria-label="Natal wheel">';
+  s += '<circle cx="200" cy="200" r="190" fill="none" stroke="#c9ced6" stroke-opacity=".5"/>';
+  s += '<circle cx="200" cy="200" r="130" fill="none" stroke="#c9ced6" stroke-opacity=".3"/>';
+  s += '<circle cx="200" cy="200" r="70" fill="none" stroke="#6b5a45" stroke-opacity=".6"/>';
+  for (let i = 0; i < 12; i++) {
+    const [x1, y1] = pt(i * 30, 190), [x2, y2] = pt(i * 30, 130);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d4af37" stroke-opacity=".5"/>`;
+    const [gx, gy] = pt(i * 30 + 15, 160);
+    s += `<text x="${gx}" y="${gy}" fill="#f2c94c" font-size="20" text-anchor="middle" dominant-baseline="central">${GLYPHS[i]}</text>`;
+  }
+  const [sx, sy] = pt(sun, 105);
+  s += `<circle cx="${sx}" cy="${sy}" r="9" fill="#f2c94c"/><text x="${sx}" y="${sy - 14}" fill="#f2c94c" font-size="12" text-anchor="middle">${P.sun}</text>`;
+  const [mx, my] = pt(moon, 105);
+  s += `<circle cx="${mx}" cy="${my}" r="7" fill="#c9ced6"/><text x="${mx}" y="${my - 12}" fill="#c9ced6" font-size="12" text-anchor="middle">${P.moon}</text>`;
+  if (extra) { const G = {Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄'}; for (const p of PL) { const pp = pt(extra[p], 88); s += '<circle cx="' + pp[0] + '" cy="' + pp[1] + '" r="4" fill="#a9c4ff"/><text x="' + pp[0] + '" y="' + (pp[1] - 8) + '" fill="#a9c4ff" font-size="11" text-anchor="middle">' + G[p] + '</text>'; } }
+  s += '<circle cx="200" cy="200" r="3" fill="#eef1f6"/></svg>';
+  return s;
+}
+
+function chartApp(b){
+  if (!S.profile) { b.textContent = 'Create a profile first.'; return; }
+  const P = PANTHEONS[S.pantheon];
+  const bod = bodiesAt(birthJD(S.profile));
+  const s = signOf(bod.sun), m = signOf(bod.moon);
+  b.innerHTML = `
+    <p class="note" style="margin:0 0 10px">${esc(S.profile.name)} · ${esc(S.profile.dob)} ${esc(S.profile.time)} (UTC${S.profile.offset >= 0 ? '+' : ''}${S.profile.offset})</p>
+    ${wheel(bod.sun, bod.moon, P, bodiesNow(birthJD(S.profile)))}
+    <div class="facts">
+      <div class="fact"><span>${P.sun} · Sun</span>${s.glyph} ${s.name} ${s.deg}°</div>
+      <div class="fact"><span>${P.moon} · Moon</span>${m.glyph} ${m.name} ${m.deg}°</div>
+    </div>
+    <div class="row" style="margin-top:14px"><span class="note">Export: use the Export → PDF option on this page.</span><button class="btn" id="exp">Export</button></div>`;
+  b.querySelector('#exp').onclick = () => flash('Use Export → PDF on this page to save the chart.');
+}
+
+function calApp(b){
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  let h = `<h3 style="margin:0 0 12px;font-weight:500">${n.toLocaleString('en', {month: 'long', year: 'numeric'})}</h3><div class="grid">`;
+  ['S','M','T','W','T','F','S'].forEach(d => h += `<div class="dh">${d}</div>`);
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let d = 1; d <= days; d++) h += `<div class="${d === n.getDate() ? 'today' : ''}">${d}</div>`;
+  h += '</div><p class="note">Transits and alignments arrive in the next build.</p>';
+  b.innerHTML = h;
+}
+
+function lessonsApp(b){
+  const ids = [S.primary, ...S.learn].filter(Boolean);
+  const cards = ids.map(id => {
+    const L = LANGS[id];
+    return `<div class="fact" style="margin-bottom:10px"><div class="word">${L.word}</div><b>${L.name}</b><small style="display:block;color:var(--mute)">${L.gloss}</small></div>`;
+  }).join('');
+  b.innerHTML = `
+    <p style="margin:0 0 12px;color:var(--mute)">Your first language is gold, the ones you learn are blue. Start with the sun in each.</p>
+    ${cards}
+    <p class="note">Fun fact for your ears: in Te Reo, <b>wai</b> means water, and it sounds exactly like "why." Every time you ask why, you're asking for water.</p>`;
+}
+
+function notebookApp(b){
+  b.innerHTML = `<textarea id="nb" placeholder="Write what the sky tells you...">${esc(S.notes || '')}</textarea>`;
+  let tmr;
+  b.querySelector('#nb').oninput = e => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => { S.notes = e.target.value; save(); }, 300);
+  };
+}
+
+function settingsApp(b){
+  const favs = S.favs.length ? S.favs : Object.keys(PANTHEONS);
+  b.innerHTML = `
+    <label>Background
+      <select id="bg">
+        <option value="globe" ${S.bg === 'globe' ? 'selected' : ''}>Natal globe</option><option value="fog" ${S.bg === 'fog' ? 'selected' : ''}>Fog</option>
+        <option value="rain" ${S.bg === 'rain' ? 'selected' : ''}>Rain</option>
+        <option value="lightning" ${S.bg === 'lightning' ? 'selected' : ''}>Lightning</option>
+      </select>
+    </label>
+    <label>Pantheon
+      <select id="pan">${favs.map(k => `<option value="${k}" ${S.pantheon === k ? 'selected' : ''}>${PANTHEONS[k].name}</option>`).join('')}</select>
+    </label>
+    <label style="display:flex;gap:10px;align-items:center">
+      <input type="checkbox" id="rm" style="width:auto;margin:0" ${S.reduced ? 'checked' : ''}> Reduced motion (calm, still sky)
+    </label>
+    <div class="dots">Symbols</div><div class="choices">${Object.keys(SYMBOLS).map(k => '<div class="fact">' + brailleSVG(SYMBOLS[k].m, SYMBOLS[k].c, 22) + '<span>' + SYMBOLS[k].label + '</span></div>').join('')}</div><div class="choices">${SPECTRUM.map(c => '<div style="height:28px;border-radius:50%;background:' + c + '"></div>').join('')}</div>
+    <div class="row"><span class="note">Permissions and the first-boot walk-through.</span><button class="btn ghost" id="walk">Run walk-through</button></div>
+    <div class="dots">Desktop field</div><div class="choices">${Object.keys(GRAD).map(k => '<button class="choice' + (fieldStyle().g === k ? ' on' : '') + '" data-fg="' + k + '">' + k + '</button>').join('')}</div><label>Field transparency<input id="fa" type="range" min="0" max="0.4" step="0.01" value="' + fieldStyle().a + '"></label><label>Field blur<input id="fb" type="range" min="0" max="40" step="1" value="' + fieldStyle().b + '"></label><div class="row"><span class="note">Reset clears the layout, tile glass and field. Your profile stays.</span><button class="btn ghost" id="resetdesk">Reset desktop</button></div>
+    <div class="dots">Theme</div><div class="choices">${Object.keys(THEMES).map(k => '<button class="choice' + (S.pantheon === k ? ' on' : '') + '" data-th="' + k + '"><span style="color:' + THEMES[k].gold + '">●</span> ' + PANTHEONS[k].name + '<small>' + PANTHEONS[k].sun + ' · ' + PANTHEONS[k].moon + '</small></button>').join('')}</div>
+    <div class="dots">Each tile</div>
+    <label>Icon<select id="dk-app">${Object.keys(APPS).map(k => '<option value="' + k + '">' + APPS[k].t + '</option>').join('')}</select></label>
+    <label>Colour<select id="dk-col">${pal().map(p => '<option value="' + p[1] + '"' + (p[1] === colourFor('chart') ? ' selected' : '') + '>' + p[0] + '</option>').join('')}</select></label>
+    <div class="row"><span class="note">Your profile stays on this device.</span><button class="btn ghost" id="reset">Start again</button></div>`;
+  b.querySelector('#bg').onchange = e => { S.bg = e.target.value; save(); applyBg(); };
+  b.querySelector('#pan').onchange = e => { S.pantheon = e.target.value; save(); flash('Pantheon changed. Open the chart to see it.'); };
+  b.querySelector('#rm').onchange = e => { S.reduced = e.target.checked; save(); paint(); };
+  b.querySelectorAll('[data-th]').forEach(el => el.onclick = () => { S.pantheon = el.dataset.th; S.custom = {}; save(); applyTheme(); settingsApp(b); flash(THEMES[S.pantheon] ? PANTHEONS[S.pantheon].name + ' theme applied.' : 'Theme applied.'); });
+  const dkApp = b.querySelector('#dk-app'), dkCol = b.querySelector('#dk-col');
+  dkApp.onchange = () => { dkCol.value = colourFor(dkApp.value); };
+  dkCol.onchange = () => { S.custom = S.custom || {}; S.custom.dock = S.custom.dock || {}; S.custom.dock[dkApp.value] = dkCol.value; save(); buildDock(); };
+  b.querySelectorAll('[data-fg]').forEach(el => el.onclick = () => { S.field = Object.assign(fieldStyle(), {g: el.dataset.fg}); save(); applyField(); settingsApp(b); });
+  b.querySelector('#fa').oninput = e => { S.field = Object.assign(fieldStyle(), {a: +e.target.value}); save(); applyField(); };
+  b.querySelector('#fb').oninput = e => { S.field = Object.assign(fieldStyle(), {b: +e.target.value}); save(); applyField(); };
+  b.querySelector('#walk').onclick = () => { S.perm = {}; save(); $('#desktop').hidden = true; showWalk(0); };
+  let armed = false; const rd = b.querySelector('#resetdesk');
+  rd.onclick = () => {
+    if (!armed) { armed = true; rd.textContent = 'Click again to reset'; setTimeout(() => { armed = false; rd.textContent = 'Reset desktop'; }, 4000); return; }
+    resetDesktop();
+  };
+  b.querySelector('#reset').onclick = () => {
+    try { localStorage.removeItem('antikythera'); } catch (e) {}
+    location.reload();
+  };
+}
+
+/* ---------- natal globe ---------- */
+const GL = {tOff: 0, rotX: 0.25, rotY: 0.6, zoom: 3.2, drag: null, ready: false, running: false, last: 0};
+function obsPos(){ const p = S.profile || {}; return {lat: p.lat == null ? 0 : p.lat, lon: p.lon == null ? 0 : p.lon, tz: p.tz, known: p.lat != null, place: p.place || 'Birth place'}; }
+function vecLL(lat, lon){ const la = lat * Math.PI / 180, lo = lon * Math.PI / 180; return new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)); }
+function eclToEq(l, b){ const e = 23.4393 * Math.PI / 180, L = l * Math.PI / 180, B = b * Math.PI / 180; const x = Math.cos(B) * Math.cos(L); const y = Math.cos(B) * Math.sin(L) * Math.cos(e) - Math.sin(B) * Math.sin(e); const z = Math.cos(B) * Math.sin(L) * Math.sin(e) + Math.sin(B) * Math.cos(e); return {ra: norm(Math.atan2(y, x) * 180 / Math.PI), dec: Math.asin(z) * 180 / Math.PI}; }
+function phaseName(e){ const n = ['New', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full', 'Waning gibbous', 'Last quarter', 'Waning crescent']; return n[Math.floor(((e + 22.5) % 360) / 45)]; }
+function skyState(jd){ const b = bodiesAt(jd); const sun = eclToEq(b.sun, 0), moon = eclToEq(b.moon, 0); const gmst = norm(280.46061837 + 360.98564736629 * (jd - 2451545)); return {b: b, sun: sun, moon: moon, gmst: gmst, phase: phaseName(norm(b.moon - b.sun))}; }
+function sunTimes(jd, lat, lon){
+  const st = skyState(jd);
+  const dec = st.sun.dec * Math.PI / 180, la = lat * Math.PI / 180;
+  const c = (Math.sin(-0.833 * Math.PI / 180) - Math.sin(la) * Math.sin(dec)) / (Math.cos(la) * Math.cos(dec));
+  if (c > 1) return null;
+  if (c < -1) return 'daylight';
+  const hh = Math.acos(c) * 180 / Math.PI / 15;
+  const d = jd - 2451545;
+  let e = norm(280.46646 + 0.9856474 * d) - st.sun.ra;
+  e = ((e + 180) % 360 + 360) % 360 - 180;
+  const noon = 12 - lon / 15 - 4 * e / 60;
+  const midMs = (Math.floor(jd - 0.5) + 0.5 - 2440587.5) * 86400000;
+  return {rise: midMs + (noon - hh) * 3600000, set: midMs + (noon + hh) * 3600000};
+}
+function fmtT(ms, tz){ const o = {hour: '2-digit', minute: '2-digit', hour12: false}; if (tz) o.timeZone = tz; try { return new Date(ms).toLocaleTimeString('en', o); } catch (e) { return new Date(ms).toISOString().slice(11, 16); } }
+const VS = 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const FS = `
+uniform vec3 uSun; varying vec3 vP;
+float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float a = h(i), b = h(i + vec3(1.0,0.0,0.0)), c = h(i + vec3(0.0,1.0,0.0)), d = h(i + vec3(1.0,1.0,0.0));
+  float e = h(i + vec3(0.0,0.0,1.0)), g = h(i + vec3(1.0,0.0,1.0)), k = h(i + vec3(0.0,1.0,1.0)), m = h(i + vec3(1.0,1.0,1.0));
+  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, g, f.x), mix(k, m, f.x), f.y), f.z); }
+float fbm(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * n(p); p *= 2.02; a *= 0.5; } return v; }
+void main(){
+  vec3 p = normalize(vP);
+  float land = smoothstep(0.52, 0.58, fbm(p * 2.4));
+  vec3 ocean = mix(vec3(0.02, 0.08, 0.22), vec3(0.04, 0.18, 0.38), fbm(p * 6.0));
+  vec3 ground = mix(vec3(0.12, 0.32, 0.14), vec3(0.45, 0.38, 0.22), fbm(p * 9.0 + 3.0));
+  vec3 base = mix(ocean, ground, land);
+  float d = dot(p, normalize(uSun));
+  float day = smoothstep(-0.08, 0.12, d);
+  vec3 lit = base * (0.12 + 0.88 * max(d, 0.0));
+  vec3 night = base * 0.05 + vec3(0.02, 0.02, 0.05);
+  gl_FragColor = vec4(mix(night, lit, day), 1.0);
+}`;
+function globeInit(){
+  if (GL.ready) return;
+  const c = $('#globe');
+  GL.renderer = new THREE.WebGLRenderer({canvas: c, antialias: true});
+  GL.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  GL.scene = new THREE.Scene();
+  GL.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  GL.uni = {uSun: {value: new THREE.Vector3(1, 0, 0)}};
+  GL.scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({uniforms: GL.uni, vertexShader: VS, fragmentShader: FS})));
+  const sg = new THREE.BufferGeometry(), pos = new Float32Array(1500 * 3);
+  for (let i = 0; i < 1500; i++) { const u = Math.random() * 2 - 1, t = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u); pos[i * 3] = 8 * r * Math.cos(t); pos[i * 3 + 1] = 8 * u; pos[i * 3 + 2] = 8 * r * Math.sin(t); }
+  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  GL.scene.add(new THREE.Points(sg, new THREE.PointsMaterial({color: 0xffffff, size: 1.5, sizeAttenuation: false})));
+  GL.sunM = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), new THREE.MeshBasicMaterial({color: 0xf2c94c}));
+  GL.moonM = new THREE.Mesh(new THREE.SphereGeometry(0.08, 24, 16), new THREE.MeshBasicMaterial({color: 0xc9ced6}));
+  GL.obsM = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshBasicMaterial({color: 0xd4af37}));
+  GL.scene.add(GL.sunM, GL.moonM, GL.obsM);
+  c.addEventListener('pointerdown', e => { GL.drag = {x: e.clientX, y: e.clientY}; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => { if (!GL.drag) return; GL.rotY -= (e.clientX - GL.drag.x) * 0.005; GL.rotX = Math.max(-1.45, Math.min(1.45, GL.rotX + (e.clientY - GL.drag.y) * 0.005)); GL.drag = {x: e.clientX, y: e.clientY}; });
+  c.addEventListener('pointerup', () => { GL.drag = null; });
+  c.addEventListener('wheel', e => { e.preventDefault(); GL.zoom = Math.max(1.6, Math.min(7, GL.zoom + e.deltaY * 0.002)); }, {passive: false});
+  $('#gtime').addEventListener('input', e => { GL.tOff = +e.target.value; });
+  $('#gnow').addEventListener('click', () => { GL.tOff = 0; $('#gtime').value = 0; globeHome(); });
+  window.addEventListener('resize', globeSize);
+  globeSize();
+  GL.ready = true;
+}
+function globeSize(){ const w = innerWidth, h = innerHeight; GL.renderer.setSize(w, h, false); GL.cam.aspect = w / h; GL.cam.updateProjectionMatrix(); }
+function globeHome(){ const o = obsPos(); const v = vecLL(o.lat, o.lon); GL.rotX = Math.asin(Math.max(-1, Math.min(1, v.y))); GL.rotY = Math.atan2(v.x, v.z); GL.zoom = 3.2; }
+function globeDraw(){
+  const jd = Date.now() / 86400000 + 2440587.5 + GL.tOff;
+  const st = skyState(jd);
+  const o = obsPos();
+  const sunDir = vecLL(st.sun.dec, norm(st.sun.ra - st.gmst));
+  GL.uni.uSun.value.copy(sunDir);
+  GL.sunM.position.copy(sunDir).multiplyScalar(4);
+  GL.moonM.position.copy(vecLL(st.moon.dec, norm(st.moon.ra - st.gmst))).multiplyScalar(3);
+  GL.obsM.position.copy(vecLL(o.lat, o.lon)).multiplyScalar(1.02);
+  const cx = Math.cos(GL.rotX) * Math.sin(GL.rotY), cy = Math.sin(GL.rotX), cz = Math.cos(GL.rotX) * Math.cos(GL.rotY);
+  GL.cam.position.set(cx * GL.zoom, cy * GL.zoom, cz * GL.zoom);
+  GL.cam.lookAt(0, 0, 0);
+  GL.renderer.render(GL.scene, GL.cam);
+  const now = performance.now();
+  if (now - GL.last > 500) {
+    GL.last = now;
+    const sun = o.known ? sunTimes(jd, o.lat, o.lon) : undefined;
+    let when = '';
+    if (sun === null) when = 'polar night';
+    else if (sun === 'daylight') when = 'polar day';
+    else if (sun) when = 'Sunrise ' + fmtT(sun.rise, o.tz) + ' · Sunset ' + fmtT(sun.set, o.tz);
+    $('#gstat').textContent = topAspect(jd) + 'Moon ' + st.phase + (when ? ' · ' + when : '');
+    $('#gplace').textContent = o.known ? o.place : 'No birth place yet';
+    $('#gdate').textContent = new Date(Date.now() + GL.tOff * 86400000).toDateString();
+  }
+}
+function globeTick(){ if (S.bg !== 'globe' || !GL.ready) { GL.running = false; return; } globeDraw(); requestAnimationFrame(globeTick); }
+function applyBg(){
+  const g = S.bg === 'globe';
+  $('#sky').style.display = g ? 'none' : '';
+  $('#globe').style.display = g ? 'block' : 'none';
+  $('#globectl').hidden = !g;
+  if (!g) { paint(); return; }
+  if (typeof THREE === 'undefined') { flash('The globe needs its 3D library. Check the connection and reload.'); return; }
+  globeInit();
+  globeHome();
+  if (!GL.running) { GL.running = true; globeTick(); }
+}
+
+/* ---------- start ---------- */
+document.addEventListener('selectstart', e => { if (!e.target.closest || !e.target.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('input,textarea,select')) { const s = window.getSelection && window.getSelection(); if (s) s.removeAllRanges(); } }, true);
+window.addEventListener('resize', resize);
+resize();
+loop();
+boot();
+setTimeout(() => { if (S.bg === 'globe' && S.profile) applyBg(); }, 3800);
+</script>
+</body>
+</html>
